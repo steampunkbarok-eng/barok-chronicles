@@ -5,6 +5,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { generateCharacterSheetHTML } from "@/utils/characterSheetHTML";
 import { downloadSheetPdf, printSheet } from "@/utils/characterSheetPdf";
 import { tri } from "@/i18n/tri";
+import { useSheetPreview } from "@/components/SheetPreview";
 
 interface CharacterSheetProps {
   character: {
@@ -36,6 +37,7 @@ interface CharacterSheetProps {
 
 export const CharacterSheet = ({ character }: CharacterSheetProps) => {
   const { language, t } = useLanguage();
+  const { preview, previewDialog } = useSheetPreview();
   
   const handlePrint = () => {
     try { printSheet(generateCharacterSheetHTML(character, language, t)); }
@@ -43,12 +45,15 @@ export const CharacterSheet = ({ character }: CharacterSheetProps) => {
   };
 
   const handleDownloadPDF = async () => {
-    try { await downloadSheetPdf(generateCharacterSheetHTML(character, language, t), `Fiche_${character.nom}.pdf`); }
+    const html = generateCharacterSheetHTML(character, language, t);
+    if (!await preview(html, tri(language, "Télécharger PDF", "Download PDF", "PDF downloaden"))) return;
+    try { await downloadSheetPdf(html, `Fiche_${character.nom}.pdf`); }
     catch { toast.error(tri(language, "Le PDF n'a pas pu être généré. Réessayez.", "The PDF could not be generated. Please retry.", "De PDF kon niet worden gemaakt. Probeer opnieuw.")); }
   };
 
   return (
     <div className="flex gap-2 mt-4">
+      {previewDialog}
       <Button onClick={handlePrint} variant="outline" className="gap-2">
         <Printer className="h-4 w-4" />
         {tri(language, "Imprimer", "Print", "Afdrukken")}

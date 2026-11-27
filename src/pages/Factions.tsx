@@ -18,6 +18,7 @@ import { useTri } from "@/i18n/tri";
 import { translateFactionText } from "@/i18n/factionTexts2027";
 import { translateGameData } from "@/i18n/gameData";
 import { generateCharacterSheetPdfBase64 } from "@/utils/characterSheetPdf";
+import { useSheetPreview } from "@/components/SheetPreview";
 import { FactionSheet, generateFactionSheetHTML } from "@/components/FactionSheet";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { GuideButton } from "@/components/GuideButton";
@@ -43,6 +44,7 @@ const MARQUE_SECRETE = "Marque secrète";
 const Factions = () => {
   const { t, language } = useLanguage();
   const { L } = useTri();
+  const { preview, previewDialog } = useSheetPreview();
   const TF = (txt?: string) => (txt ? translateFactionText(txt, language) : "");
   const navigate = useNavigate();
   const [factions, setFactions] = useState<Faction[]>([]);
@@ -159,6 +161,9 @@ const Factions = () => {
       dateCreation: new Date().toLocaleDateString(language === "en" ? "en-US" : language === "nl" ? "nl-NL" : "fr-FR"),
     };
 
+    const sheetHTML = generateFactionSheetHTML(nouvelleFaction, language);
+    if (!await preview(sheetHTML, L("Enregistrer et envoyer les PDF", "Save and send PDFs", "Opslaan en PDF’s verzenden"))) return;
+
     try {
       const { error: dbError } = await supabase.from("factions").insert({
         nom: nouvelleFaction.nom,
@@ -180,7 +185,7 @@ const Factions = () => {
       }
 
       try {
-        const pdfBase64 = await generateCharacterSheetPdfBase64(generateFactionSheetHTML(nouvelleFaction, language));
+        const pdfBase64 = await generateCharacterSheetPdfBase64(sheetHTML);
         const { data: emailResult, error: emailError } = await supabase.functions.invoke("send-faction-email", {
           body: {
             language,
@@ -234,6 +239,7 @@ const Factions = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/30">
+      {previewDialog}
       <header className="border-b border-border/50 bg-card/80 backdrop-blur-sm sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4">
           <div className="flex flex-wrap gap-3 items-center justify-between">

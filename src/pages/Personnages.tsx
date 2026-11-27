@@ -19,6 +19,7 @@ import { competenceAutorisee, marqueImposee, marquesIndividuellesFiltrees, oblig
 import { useTri } from "@/i18n/tri";
 import { translateFactionText } from "@/i18n/factionTexts2027";
 import { supabase } from "@/integrations/supabase/client";
+import { useSheetPreview } from "@/components/SheetPreview";
 import { CharacterSheet } from "@/components/CharacterSheet";
 import { BlankCharacterSheet } from "@/components/BlankCharacterSheet";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -75,6 +76,7 @@ const MARQUE_AUTRE = "Autre Marque personnelle de Destinée";
 const Personnages = () => {
   const { t, language } = useLanguage();
   const { L } = useTri();
+  const { preview, previewDialog } = useSheetPreview();
   const TE = (txt?: string) => (txt ? translateEspeceText(txt, language) : "");
   const TF = (txt?: string | null) => (txt ? translateFactionText(txt, language) : "");
   const [personnages, setPersonnages] = useState<Personnage[]>([]);
@@ -143,10 +145,10 @@ const Personnages = () => {
   });
 
   // Calculer le coût des sorts
-  const coutSorts = 
-    formData.sorts.niv1 * 1 + 
-    formData.sorts.niv2 * 2 + 
-    formData.sorts.niv3 * 3 + 
+  const coutSorts =
+    formData.sorts.niv1 * 1 +
+    formData.sorts.niv2 * 2 +
+    formData.sorts.niv3 * 3 +
     formData.sorts.niv4 * 4;
 
   // Le coût des sorts peut être partiellement financé par les niveaux gratuits (événements)
@@ -382,7 +384,7 @@ const Personnages = () => {
           abimeMax: baseAbimeMax,
           scoreBagarre: scoreBagarre
         }));
-        
+
         genererRecapitulatif();
       }
     }
@@ -400,7 +402,7 @@ const Personnages = () => {
         interdits = [...interdits, ...incompatibles];
       }
     });
-    
+
     return interdits;
   };
 
@@ -451,9 +453,9 @@ const Personnages = () => {
       recap.push(`   ⚠️ ${L("Validation Orga requise 2 mois avant l'événement", "Orga approval required 2 months before the event", "Orga-goedkeuring vereist 2 maanden voor het evenement")}`);
       recap.push('');
     }
-    
 
-    
+
+
     // Événements et compétences gratuites
     if (formData.nbEvenements > 0) {
       const competencesGratuites = formData.nbEvenements * 2;
@@ -462,7 +464,7 @@ const Personnages = () => {
       recap.push(`   ⚠️ ${t('summary.followRules')}`);
       recap.push('');
     }
-    
+
     if (formData.espece) {
       const especeData = especes.find(e => e.nom === formData.espece);
       if (especeData) {
@@ -506,7 +508,7 @@ const Personnages = () => {
     }
 
     // Ajouter les sorts si Tisseur ou Clerc
-    if (formData.competences.some(c => c.nom === "Tisseur" || c.nom === "Clerc") && 
+    if (formData.competences.some(c => c.nom === "Tisseur" || c.nom === "Clerc") &&
         (formData.sorts.niv1 > 0 || formData.sorts.niv2 > 0 || formData.sorts.niv3 > 0 || formData.sorts.niv4 > 0)) {
       recap.push('');
       recap.push(`✨ ${t('summary.spells')}:`);
@@ -536,7 +538,7 @@ const Personnages = () => {
     } else {
       recap.push(`   ${t('summary.abyss')}: ${t('summary.abyssNA')}`);
     }
-    
+
     // Calcul et affichage des Pierres de Vie avec détail pour Tisseur/Clerc
     // Nouvelle règle: +2 pierres par niveau de sort utilisé
     // Téphromancie : les Pierres de Vie sont transformées en Obsidiennes de la Mort
@@ -556,7 +558,7 @@ const Personnages = () => {
     if (estTephromancien) {
       recap.push(`   ⚠️ ${t('summary.lifeStones')} → ${t('sheet.deathObsidian')} (Téphromancie)`);
     }
-    
+
     recap.push(`   ${t('summary.faithCards')}: ${formData.foi}`);
 
     setRecapitulatif(recap);
@@ -658,7 +660,7 @@ const Personnages = () => {
     const coutTotalUtilise = formData.pointsDepenses + coutSortsPayeEnPoints;
     const peutUtiliserPointsCreation = coutTotalUtilise + competence.cout <= formData.pointsCreation;
     const peutUtiliserCompetenceGratuite = competencesGratuitesRestantes > 0;
-    
+
     if (!peutUtiliserPointsCreation && !peutUtiliserCompetenceGratuite) {
       toast.error(`Plus de points ni de compétences gratuites disponibles ! Points: ${pointsRestants}, Gratuites: ${competencesGratuitesRestantes}`);
       return;
@@ -667,10 +669,10 @@ const Personnages = () => {
     // Vérifier les prérequis (en tenant compte des compétences gratuites d'espèce)
     if (competence.prerequis) {
       const especeData = formData.espece ? especes.find(e => e.nom === formData.espece) : null;
-      const competencesGratuitesEspece = especeData 
+      const competencesGratuitesEspece = especeData
         ? especeData.gratuit.split('+').map(s => s.trim()).filter(s => s !== "Aucun")
         : [];
-      
+
       // Table de correspondance abréviations espèce → noms complets compétences
       const abreviationsMap: Record<string, string> = {
         "Alphab. avancée": "Alphabétisation avancée",
@@ -680,17 +682,17 @@ const Personnages = () => {
         "Sauvage": "Sauvage niv.1",
         "Crochetage": "Crochetage niv.1",
       };
-      
+
       // Résoudre les noms complets des compétences gratuites d'espèce
       const competencesGratuitesResolues = competencesGratuitesEspece.map(g => abreviationsMap[g] || g);
-      
+
       // Vérifier chaque prérequis (supporte les prérequis multiples séparés par " + ")
       const prerequisList = competence.prerequis.split('+').map(p => p.trim());
-      const tousPrerequisOk = prerequisList.every(prereq => 
+      const tousPrerequisOk = prerequisList.every(prereq =>
         formData.competences.some(c => c.nom === prereq) ||
         competencesGratuitesResolues.some(g => g === prereq)
       );
-      
+
       if (!tousPrerequisOk) {
         toast.error(`Prérequis manquant: ${competence.prerequis}`);
         return;
@@ -715,7 +717,7 @@ const Personnages = () => {
 
     // Interdits hérités des anciens Titres/Carrières (factions historiques)
     const interdits = getInterditsFromFaction();
-    const isInterdit = interdits.some(interdit => 
+    const isInterdit = interdits.some(interdit =>
       competence.nom.toLowerCase().includes(interdit.toLowerCase()) ||
       interdit.toLowerCase().includes(competence.nom.toLowerCase())
     );
@@ -727,10 +729,10 @@ const Personnages = () => {
 
     // Déterminer si on utilise une compétence gratuite ou des points
     const utiliseCompetenceGratuite = !peutUtiliserPointsCreation && peutUtiliserCompetenceGratuite;
-    
+
     // Ajouter la compétence
     let nouveauxPierres = formData.pierresDeVie;
-    
+
     // Calcul des pierres de vie pour les compétences magiques/spirituelles
     if (competence.nom === "Tisseur" || competence.nom === "Clerc") {
       // Pour Tisseur et Clerc: Calcul basé sur les niveaux de sorts utilisés
@@ -740,12 +742,12 @@ const Personnages = () => {
       if (formData.sorts.niv2 > 0) niveauxUtilises++;
       if (formData.sorts.niv3 > 0) niveauxUtilises++;
       if (formData.sorts.niv4 > 0) niveauxUtilises++;
-      
+
       // Enlever l'ancien calcul si Tisseur/Clerc était déjà présent
-      const tisseurOuClercDejaPresent = formData.competences.some(c => 
+      const tisseurOuClercDejaPresent = formData.competences.some(c =>
         c.nom === "Tisseur" || c.nom === "Clerc"
       );
-      
+
       if (tisseurOuClercDejaPresent) {
         nouveauxPierres = 10 + (niveauxUtilises * 2);
       } else {
@@ -756,7 +758,7 @@ const Personnages = () => {
     } else if (competence.nom === "Initié") {
       nouveauxPierres += 20;
     }
-    
+
     if (competence.nom.includes("Transcendance")) {
       if (competence.nom === "Transcendance niv.1") nouveauxPierres += 2;
       if (competence.nom === "Transcendance niv.2") nouveauxPierres += 4;
@@ -781,13 +783,13 @@ const Personnages = () => {
   const retirerCompetence = (index: number) => {
     const comp = formData.competences[index];
     const competence = competencesDisponibles.find(c => c.nom === comp.nom);
-    
+
     // Déterminer si cette compétence a été payée avec des points ou une compétence gratuite
     // On retire d'abord les compétences gratuites (LIFO)
     // Chaque compétence mémorise son mode de paiement (gratuite d'événement ou points).
     // Les compétences gratuites d'espèce ont un coût stocké de 0 et ne rendent aucun point.
     const competencePayeeAvecGratuite = comp.gratuite ?? (index >= formData.competences.length - formData.competencesGratuitesUtilisees);
-    
+
     let nouveauxPierres = formData.pierresDeVie;
     if (competence) {
       if (competence.nom === "Tisseur" || competence.nom === "Clerc") {
@@ -798,15 +800,15 @@ const Personnages = () => {
         if (formData.sorts.niv2 > 0) niveauxUtilises++;
         if (formData.sorts.niv3 > 0) niveauxUtilises++;
         if (formData.sorts.niv4 > 0) niveauxUtilises++;
-        
+
         nouveauxPierres = 10 + (niveauxUtilises * 2);
-        
+
       } else if (competence.nom === "Cérémonialiste" || competence.nom === "Ritualiste") {
         nouveauxPierres -= 10;
       } else if (competence.nom === "Initié") {
         nouveauxPierres -= 20;
       }
-      
+
       if (competence.nom.includes("Transcendance")) {
         if (competence.nom === "Transcendance niv.1") nouveauxPierres -= 2;
         if (competence.nom === "Transcendance niv.2") nouveauxPierres -= 4;
@@ -865,7 +867,7 @@ const Personnages = () => {
 
   const handleAnnulerCreation = () => {
     const hasData = formData.nomTO || formData.nomTI || formData.espece || formData.competences.length > 0;
-    
+
     if (hasData) {
       const confirmer = window.confirm("Voulez-vous supprimer le brouillon en cours ? (Cliquez sur Annuler pour conserver le brouillon)");
       if (confirmer) {
@@ -875,7 +877,7 @@ const Personnages = () => {
         toast.info("Brouillon conservé pour plus tard");
       }
     }
-    
+
     setShowForm(false);
   };
 
@@ -945,47 +947,6 @@ const Personnages = () => {
       return;
     }
 
-    setPersonnages([...personnages, nouveauPersonnage]);
-    setShowForm(false);
-    
-    // Nettoyer le localStorage après sauvegarde réussie
-    localStorage.removeItem('personnage_en_cours');
-    
-    setFormData({
-      nomTO: "",
-      nomTI: "",
-      faction: "",
-      espece: "",
-      origine: "",
-      goOrigine: 0,
-      pa: 0,
-      pv: 1,
-      abime: 10,
-      abimeMax: 10,
-      scoreBagarre: 1,
-      foi: 1,
-      pointsCreation: 12,
-      pointsDepenses: 0,
-      competences: [],
-      sorts: { niv1: 0, niv2: 0, niv3: 0, niv4: 0 },
-      pierresDeVie: 0,
-      materielTO: [],
-      email: "",
-      nbEvenements: 0,
-
-      afficherSortilleges: false,
-      competencesGratuitesUtilisees: 0,
-      niveauxSortsGratuitsUtilises: 0,
-      chamanismeTatoueur: "",
-      marqueIndividuelle: "",
-      marqueIndividuelleDetail: ""
-    });
-    setEvenementsParticipes([]);
-    setRecapitulatif([]);
-
-    
-    toast.success(L("Personnage créé avec succès.", "Character created successfully.", "Personage succesvol aangemaakt."));
-
     // Générer la fiche de personnage HTML complète pour l'email
     const especeData = especes.find(e => e.nom === nouveauPersonnage.espece);
     const factionData = factions.find(f => f.nom === nouveauPersonnage.faction);
@@ -1027,6 +988,49 @@ const Personnages = () => {
       sorts: nouveauPersonnage.sorts,
       afficherSortilleges: nouveauPersonnage.afficherSortilleges,
     }, language, t);
+
+    if (!await preview(sheetHTML, L("Enregistrer et envoyer les PDF", "Save and send PDFs", "Opslaan en PDF’s verzenden"))) return;
+
+    setPersonnages([...personnages, nouveauPersonnage]);
+    setShowForm(false);
+
+    // Nettoyer le localStorage après sauvegarde réussie
+    localStorage.removeItem('personnage_en_cours');
+
+    setFormData({
+      nomTO: "",
+      nomTI: "",
+      faction: "",
+      espece: "",
+      origine: "",
+      goOrigine: 0,
+      pa: 0,
+      pv: 1,
+      abime: 10,
+      abimeMax: 10,
+      scoreBagarre: 1,
+      foi: 1,
+      pointsCreation: 12,
+      pointsDepenses: 0,
+      competences: [],
+      sorts: { niv1: 0, niv2: 0, niv3: 0, niv4: 0 },
+      pierresDeVie: 0,
+      materielTO: [],
+      email: "",
+      nbEvenements: 0,
+
+      afficherSortilleges: false,
+      competencesGratuitesUtilisees: 0,
+      niveauxSortsGratuitsUtilises: 0,
+      chamanismeTatoueur: "",
+      marqueIndividuelle: "",
+      marqueIndividuelleDetail: ""
+    });
+    setEvenementsParticipes([]);
+    setRecapitulatif([]);
+
+
+    toast.success(L("Personnage créé avec succès.", "Character created successfully.", "Personage succesvol aangemaakt."));
 
     // Extraire uniquement le contenu du body pour l'email (pas le DOCTYPE/head)
     const bodyMatch = sheetHTML.match(/<body[^>]*>([\s\S]*)<\/body>/i);
@@ -1117,6 +1121,7 @@ const Personnages = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-background to-muted/30">
+      {previewDialog}
       <header className="border-b border-border/50 bg-card/80 backdrop-blur-sm sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4">
           <div className="flex flex-wrap gap-3 items-center justify-between">
@@ -1578,8 +1583,8 @@ const Personnages = () => {
 
                   <div className="space-y-2">
                     <Label htmlFor="origine">{t('characters.origin')}</Label>
-                    <Select 
-                      value={formData.origine} 
+                    <Select
+                      value={formData.origine}
                       onValueChange={(value) => {
                         const goValues: { [key: string]: number } = {
                           "Parlos": 12,
@@ -1588,8 +1593,8 @@ const Personnages = () => {
                           "Nations extérieures": 6,
                           "Extraplanaire": 2
                         };
-                        setFormData({ 
-                          ...formData, 
+                        setFormData({
+                          ...formData,
                           origine: value,
                           goOrigine: goValues[value] || 0
                         });
@@ -1671,14 +1676,14 @@ const Personnages = () => {
                             .map((comp) => {
                               const interdits = getInterditsFromFaction();
                               const verdictComp = competenceAutorisee(comp, contexteRegles);
-                              const isInterdit = !verdictComp.ok || interdits.some(interdit => 
+                              const isInterdit = !verdictComp.ok || interdits.some(interdit =>
                                 comp.nom.toLowerCase().includes(interdit.toLowerCase()) ||
                                 interdit.toLowerCase().includes(comp.nom.toLowerCase())
                               );
-                              
+
                               return (
-                                <SelectItem 
-                                  key={comp.nom} 
+                                <SelectItem
+                                  key={comp.nom}
                                   value={comp.nom}
                                   disabled={formData.competences.some(c => c.nom === comp.nom) || isInterdit}
                                 >
@@ -1755,7 +1760,7 @@ const Personnages = () => {
               </Card>
 
               {/* Section Sorts - Visible si compétence magique OU case cochée */}
-              {(formData.competences.some(c => 
+              {(formData.competences.some(c =>
                 ["Initié", "Ritualiste", "Tisseur", "Guérisseur", "Clerc", "Cérémonialiste"].includes(c.nom)
               ) || formData.afficherSortilleges) && (
                 <Card className="ornament-border">
@@ -1773,8 +1778,8 @@ const Personnages = () => {
                   <div className="grid md:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="sorts-niv1">{t('spells.level1')}</Label>
-                      <Select 
-                        value={formData.sorts.niv1.toString()} 
+                      <Select
+                        value={formData.sorts.niv1.toString()}
                         onValueChange={(value) => handleSortChange('niv1', parseInt(value))}
                       >
                         <SelectTrigger>
@@ -1792,8 +1797,8 @@ const Personnages = () => {
 
                     <div className="space-y-2">
                       <Label htmlFor="sorts-niv2">{t('spells.level2')}</Label>
-                      <Select 
-                        value={formData.sorts.niv2.toString()} 
+                      <Select
+                        value={formData.sorts.niv2.toString()}
                         onValueChange={(value) => handleSortChange('niv2', parseInt(value))}
                       >
                         <SelectTrigger>
@@ -1812,7 +1817,7 @@ const Personnages = () => {
                     <div className="space-y-2">
                       <Label htmlFor="sorts-niv3">{t('spells.level3')}</Label>
                       <Select
-                        value={formData.sorts.niv3.toString()} 
+                        value={formData.sorts.niv3.toString()}
                         onValueChange={(value) => handleSortChange('niv3', parseInt(value))}
                       >
                         <SelectTrigger>
@@ -1830,8 +1835,8 @@ const Personnages = () => {
 
                     <div className="space-y-2">
                       <Label htmlFor="sorts-niv4">{t('spells.level4')}</Label>
-                      <Select 
-                        value={formData.sorts.niv4.toString()} 
+                      <Select
+                        value={formData.sorts.niv4.toString()}
                         onValueChange={(value) => handleSortChange('niv4', parseInt(value))}
                       >
                         <SelectTrigger>
@@ -1985,7 +1990,7 @@ const Personnages = () => {
                         <span className="text-muted-foreground">{t('card.pointsUsed')}:</span>
                         <span className="font-bold">{perso.pointsDepenses}/{perso.pointsCreation}</span>
                       </div>
-                       <CharacterSheet 
+                       <CharacterSheet
                         character={{
                           nom: perso.nomTI,
                           prenom: perso.nomTO,
@@ -2027,7 +2032,7 @@ const Personnages = () => {
                       <div className="mt-4 p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg flex items-start gap-2">
                         <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
                         <p className="text-xs text-amber-700 dark:text-amber-300">
-                          {language === 'en' 
+                          {language === 'en'
                             ? "Remember to print and save your character sheet yourself. You can use the button above to download it as PDF."
                             : "N'oubliez pas d'imprimer et de sauvegarder vous-même votre fiche de personnage. Vous pouvez utiliser le bouton ci-dessus pour la télécharger en PDF."}
                         </p>

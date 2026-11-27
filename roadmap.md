@@ -1,4 +1,9 @@
 
+## Aperçus intégrés et fiche vierge
+- [x] Aperçu avant téléchargement et envoi des fiches personnage/faction
+- [x] Fiche vierge FR/EN/NL avec aperçu et téléchargement A4
+- [x] Vérifications des aperçus, annulation sans sauvegarde/envoi, neuf PDF trilingues et affichage mobile
+
 ## Réparation PDF et emails
 - [x] Corriger le rendu des fiches de personnage et de faction, impression et téléchargement
 - [x] Envoyer les mêmes PDF traduits au joueur et à l'administration via Resend

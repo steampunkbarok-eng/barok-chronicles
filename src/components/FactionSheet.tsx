@@ -1,6 +1,7 @@
 import { downloadSheetPdf, printSheet } from "@/utils/characterSheetPdf";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { useSheetPreview } from "@/components/SheetPreview";
 import { translateGameData } from "@/i18n/gameData";
 import { Button } from "@/components/ui/button";
 import { Printer, Download } from "lucide-react";
@@ -533,14 +534,18 @@ export const openFactionSheet = (faction: FactionData, language: 'fr' | 'en' | '
 
 export const FactionSheet = ({ faction }: FactionSheetProps) => {
   const { language } = useLanguage();
+  const { preview, previewDialog } = useSheetPreview();
   const reportError = () => toast.error(pick(language, "La fiche n'a pas pu être ouverte. Réessayez et autorisez les fenêtres d'impression.", "The sheet could not be opened. Retry and allow print windows.", "Het blad kon niet worden geopend. Probeer opnieuw en sta afdrukvensters toe."));
   const handlePrint = () => { try { openFactionSheet(faction, language); } catch { reportError(); } };
   const handleDownloadPDF = async () => {
-    try { await downloadSheetPdf(generateFactionSheetHTML(faction, language), `Faction_${faction.nom}.pdf`); }
+    const html = generateFactionSheetHTML(faction, language);
+    if (!await preview(html, pick(language, "Télécharger PDF", "Download PDF", "PDF downloaden"))) return;
+    try { await downloadSheetPdf(html, `Faction_${faction.nom}.pdf`); }
     catch { reportError(); }
   };
   return (
     <div className="flex gap-2">
+      {previewDialog}
       <Button onClick={handlePrint} variant="outline" className="gap-2"><Printer className="h-4 w-4" />{pick(language, 'Imprimer', 'Print', 'Afdrukken')}</Button>
       <Button onClick={handleDownloadPDF} className="gap-2"><Download className="h-4 w-4" />{pick(language, 'Télécharger PDF', 'Download PDF', 'PDF downloaden')}</Button>
     </div>
