@@ -17,7 +17,8 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { useTri } from "@/i18n/tri";
 import { translateFactionText } from "@/i18n/factionTexts2027";
 import { translateGameData } from "@/i18n/gameData";
-import { openFactionSheet } from "@/components/FactionSheet";
+import { generateCharacterSheetPdfBase64 } from "@/utils/characterSheetPdf";
+import { FactionSheet, generateFactionSheetHTML } from "@/components/FactionSheet";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { GuideButton } from "@/components/GuideButton";
 
@@ -179,8 +180,11 @@ const Factions = () => {
       }
 
       try {
-        const { error: emailError } = await supabase.functions.invoke("send-faction-email", {
+        const pdfBase64 = await generateCharacterSheetPdfBase64(generateFactionSheetHTML(nouvelleFaction, language));
+        const { data: emailResult, error: emailError } = await supabase.functions.invoke("send-faction-email", {
           body: {
+            language,
+            pdfBase64,
             factionName: nouvelleFaction.nom,
             contactEmail: nouvelleFaction.contactEmail,
             propriete: nouvelleFaction.propriete || null,
@@ -193,12 +197,15 @@ const Factions = () => {
             background: nouvelleFaction.background,
           },
         });
-        if (emailError) {
+        if (emailError || !emailResult?.success) {
           console.error("Erreur d'envoi d'email:", emailError);
           toast.error(L("Faction créée mais l'envoi d'email a échoué", "Faction created but email sending failed", "Factie aangemaakt maar de e-mail is niet verzonden"));
+        } else {
+          toast.success(L("PDF envoyé au gestionnaire et à l’organisation.", "PDF sent to the manager and organisers.", "PDF verzonden naar de beheerder en de organisatie."));
         }
       } catch (emailErr) {
         console.error("Erreur d'envoi d'email:", emailErr);
+        toast.error(L("Faction enregistrée, mais le PDF ou son envoi a échoué. Réessayez.", "Faction saved, but PDF creation or sending failed. Please retry.", "Factie opgeslagen, maar de PDF of verzending is mislukt. Probeer opnieuw."));
       }
 
       setFactions([...factions, nouvelleFaction]);
@@ -216,26 +223,8 @@ const Factions = () => {
         statut: "active",
       });
 
-      toast.success(L("Faction créée avec succès ! Les emails ont été envoyés.", "Faction created successfully! Emails have been sent.", "Factie succesvol aangemaakt! De e-mails zijn verzonden."));
+      toast.success(L("Faction créée avec succès.", "Faction created successfully.", "Factie succesvol aangemaakt."));
 
-      openFactionSheet(
-        {
-          nom: nouvelleFaction.nom,
-          marquesTotal: 0,
-          marquesDepensees: 0,
-          marquesDisponibles: 0,
-          propriete: nouvelleFaction.propriete,
-          batiment: nouvelleFaction.batiment,
-          origines: nouvelleFaction.origines,
-          marqueCollective: nouvelleFaction.marqueCollective,
-          marqueCollectiveDetail: nouvelleFaction.marqueCollectiveDetail?.trim() || null,
-          descriptionCourte: nouvelleFaction.descriptionCourte,
-          background: nouvelleFaction.background,
-          contactEmail: nouvelleFaction.contactEmail,
-          dateCreation: nouvelleFaction.dateCreation,
-        },
-        language,
-      );
     } catch (error: any) {
       console.error("Erreur lors de la sauvegarde:", error);
       const details = error?.message ? ` (${error.message})` : "";
@@ -636,6 +625,7 @@ const Factions = () => {
                       {faction.descriptionCourte && (
                         <p className="text-sm text-muted-foreground italic">{faction.descriptionCourte}</p>
                       )}
+                      <FactionSheet faction={faction} />
                     </CardContent>
                   </Card>
                 ))}

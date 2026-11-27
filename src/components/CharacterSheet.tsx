@@ -3,6 +3,8 @@ import { FileDown, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { generateCharacterSheetHTML } from "@/utils/characterSheetHTML";
+import { downloadSheetPdf, printSheet } from "@/utils/characterSheetPdf";
+import { tri } from "@/i18n/tri";
 
 interface CharacterSheetProps {
   character: {
@@ -28,6 +30,7 @@ interface CharacterSheetProps {
     marqueIndividuelleDetail?: string;
     sorts?: { niv1: number; niv2: number; niv3: number; niv4: number };
     afficherSortilleges?: boolean;
+    glandeDraconique?: string;
   };
 }
 
@@ -35,30 +38,24 @@ export const CharacterSheet = ({ character }: CharacterSheetProps) => {
   const { language, t } = useLanguage();
   
   const handlePrint = () => {
-    const printWindow = window.open('', '_blank');
-    if (printWindow) {
-      printWindow.document.write(generateCharacterSheetHTML(character, language, t));
-      printWindow.document.close();
-      setTimeout(() => {
-        printWindow.print();
-      }, 250);
-    }
+    try { printSheet(generateCharacterSheetHTML(character, language, t)); }
+    catch { toast.error(tri(language, "Autorisez l'ouverture de la fenêtre d'impression.", "Allow the print window to open.", "Sta toe dat het afdrukvenster wordt geopend.")); }
   };
 
-  const handleDownloadPDF = () => {
-    toast.info("Utilisez l'option 'Imprimer' puis sélectionnez 'Enregistrer en PDF' dans les options d'impression");
-    handlePrint();
+  const handleDownloadPDF = async () => {
+    try { await downloadSheetPdf(generateCharacterSheetHTML(character, language, t), `Fiche_${character.nom}.pdf`); }
+    catch { toast.error(tri(language, "Le PDF n'a pas pu être généré. Réessayez.", "The PDF could not be generated. Please retry.", "De PDF kon niet worden gemaakt. Probeer opnieuw.")); }
   };
 
   return (
     <div className="flex gap-2 mt-4">
       <Button onClick={handlePrint} variant="outline" className="gap-2">
         <Printer className="h-4 w-4" />
-        Imprimer
+        {tri(language, "Imprimer", "Print", "Afdrukken")}
       </Button>
       <Button onClick={handleDownloadPDF} variant="outline" className="gap-2">
         <FileDown className="h-4 w-4" />
-        Télécharger PDF
+        {tri(language, "Télécharger PDF", "Download PDF", "PDF downloaden")}
       </Button>
     </div>
   );

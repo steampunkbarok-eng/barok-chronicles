@@ -8,6 +8,7 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
+    "test:pdf": "python3 tests/pdf_regression.py",
     "preview": "vite preview"
   },
   "dependencies": {

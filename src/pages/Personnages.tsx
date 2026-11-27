@@ -984,11 +984,7 @@ const Personnages = () => {
     setRecapitulatif([]);
 
     
-    toast.success(
-      language === "en"
-        ? "Character created successfully! Emails have been sent."
-        : "Personnage créé avec succès ! Les emails ont été envoyés."
-    );
+    toast.success(L("Personnage créé avec succès.", "Character created successfully.", "Personage succesvol aangemaakt."));
 
     // Générer la fiche de personnage HTML complète pour l'email
     const especeData = especes.find(e => e.nom === nouveauPersonnage.espece);
@@ -1009,7 +1005,7 @@ const Personnages = () => {
     const sheetHTML = generateCharacterSheetHTML({
       nom: nouveauPersonnage.nomTI,
       prenom: nouveauPersonnage.nomTO,
-      faction: nouveauPersonnage.faction || (language === 'en' ? 'None' : 'Aucune'),
+      faction: nouveauPersonnage.faction,
       espece: nouveauPersonnage.espece,
       competences: nouveauPersonnage.competences.map(c => c.nom),
       pvTotal: nouveauPersonnage.pv,
@@ -1065,7 +1061,7 @@ const Personnages = () => {
 
     // Envoi d'email non-bloquant
     try {
-      const { error: emailError } = await supabase.functions.invoke("send-character-email", {
+      const { data: emailResult, error: emailError } = await supabase.functions.invoke("send-character-email", {
         body: {
           nomTO: nouveauPersonnage.nomTO,
           nomTI: nouveauPersonnage.nomTI,
@@ -1091,16 +1087,19 @@ const Personnages = () => {
           ),
           characterSheetHTML: sheetBodyHTML,
           pdfBase64,
+          language,
         },
       });
 
-      if (emailError) {
+      if (emailError || !emailResult?.success) {
         console.error("Erreur d'envoi d'email personnage:", emailError);
         toast.error(L(
           "Fiche enregistrée, mais l'email de notification n'a pas pu être envoyé. Préviens l'organisation.",
           "Sheet saved, but the notification email could not be sent. Please inform the organisers.",
           "Blad opgeslagen, maar de meldingsmail kon niet worden verzonden. Verwittig de organisatie."
         ));
+      } else {
+        toast.success(L("PDF envoyé au joueur et à l’organisation.", "PDF sent to the player and organisers.", "PDF verzonden naar de speler en de organisatie."));
       }
     } catch (emailErr) {
       console.error("Erreur d'envoi d'email personnage:", emailErr);
@@ -2020,6 +2019,7 @@ const Personnages = () => {
                           marqueCollectiveDetail: factions.find(f => f.nom === perso.faction)?.marque_collective_detail || undefined,
                           marqueIndividuelleDetail: perso.marqueIndividuelleDetail || undefined,
                           marqueIndividuelle: perso.marqueIndividuelle || undefined,
+                          glandeDraconique: perso.glandeDraconique || undefined,
                           sorts: perso.sorts,
                           afficherSortilleges: perso.afficherSortilleges || false
                         }}

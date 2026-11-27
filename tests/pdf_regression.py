@@ -1,0 +1,43 @@
+import asyncio, base64, json
+from pathlib import Path
+from playwright.async_api import async_playwright
+OUT=Path('/tmp/browser/pdf-regression')
+OUT.mkdir(parents=True, exist_ok=True)
+async def main():
+ async with async_playwright() as p:
+  browser=await p.chromium.launch(headless=True)
+  page=await browser.new_page()
+  await page.goto('http://localhost:8080',wait_until='networkidle')
+  for lang in ['fr','en','nl']:
+   result=await page.evaluate("""async (lang) => {
+    const {generateCharacterSheetHTML}=await import('/src/utils/characterSheetHTML.ts');
+    const {generateFactionSheetHTML}=await import('/src/components/FactionSheet.tsx');
+    const {generateCharacterSheetPdfBase64}=await import('/src/utils/characterSheetPdf.ts');
+    const {translations}=await import('/src/i18n/translations.ts');
+    const t=k=>translations[lang][k]||translations.en[k]||k;
+    const c={nom:'Test PDF '+lang, prenom:'Contrôle Orga', faction:'Test Orga 2026-2027', espece:'Draconide', competences:['Initié','Tisseur','Ritualiste','Clerc','Guérisseur','Mystique','Forgeron','Armurier','Endurance','Bretteur','Alphabétisation commune','Alphabétisation avancée'],pvTotal:3,paTotal:2,scoreBagarre:4,email:'steampunk.barok@gmail.com',pierresDeVie:24,abime:10,sorts:{niv1:2,niv2:2,niv3:1,niv4:1},glandeDraconique:'Mauve',marqueIndividuelle:'Semence du Dragon', origines:['Bande organisée','Bourgeois']};
+    const f={nom:'Test PDF '+lang,propriete:'Fief de test',batiment:{type:'Bâtiment',nom:'Distillerie des Mille Saveurs',avantages:'3 Oliga sabré + 3 Alcool pur + 1 Tonnelet'},origines:['Bande organisée','Bourgeois'],marqueCollective:'Marque secrète',marqueCollectiveDetail:'Contacter Orga',descriptionCourte:'Test de génération',background:'Test de la fiche de faction complète.',contactEmail:'steampunk.barok@gmail.com',dateCreation:'27/11/2026'};
+    const characterHTML=generateCharacterSheetHTML(c,lang,t),factionHTML=generateFactionSheetHTML(f,lang);
+    return {characterHTML,factionHTML,characterPDF:await generateCharacterSheetPdfBase64(characterHTML),factionPDF:await generateCharacterSheetPdfBase64(factionHTML)};
+   }""",lang)
+   for kind in ['character','faction']:
+    (OUT/f'{kind}_{lang}.pdf').write_bytes(base64.b64decode(result[kind+'PDF']))
+    (OUT/f'{kind}_{lang}.html').write_text(result[kind+'HTML'])
+    await page.set_content(result[kind+'HTML'])
+    await page.evaluate("""async () => {const {fitSheetForPrint}=await import('/src/utils/characterSheetPdf.ts'); await document.fonts.ready;fitSheetForPrint(document);}""")
+    await page.pdf(path=str(OUT/f'{kind}_{lang}_print.pdf'),format='A4',print_background=True,prefer_css_page_size=True)
+    from pypdf import PdfReader
+    from PIL import ImageStat
+    from io import BytesIO
+    pdf = PdfReader(BytesIO(base64.b64decode(result[kind+'PDF'])))
+    assert len(pdf.pages) == (3 if kind == 'character' else 2), (lang, kind, 'page count')
+    for pdf_page in pdf.pages:
+     image = next(iter(pdf_page.images)).image.convert('RGB')
+     assert min(ImageStat.Stat(image).extrema[0]) < 100, (lang, kind, 'blank page')
+    printed = PdfReader(OUT/f'{kind}_{lang}_print.pdf')
+    assert len(printed.pages) == len(pdf.pages), (lang, kind, 'print pagination')
+    assert 'Test PDF '+lang in (printed.pages[0].extract_text() or ''), (lang,kind,'missing character/faction data')
+    print(lang, kind, 'populated PDF and A4 print: PASS')
+   await page.goto('http://localhost:8080',wait_until='networkidle')
+  await browser.close()
+asyncio.run(main())

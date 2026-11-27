@@ -41,7 +41,7 @@ export function generateCharacterSheetHTML(
 
   return `
 <!DOCTYPE html>
-<html>
+<html lang="${language}">
 <head>
   <meta charset="UTF-8">
   <title>Fiche Personnage - ${character.prenom} ${character.nom}</title>
@@ -63,6 +63,7 @@ export function generateCharacterSheetHTML(
       padding: 0.5cm;
     }
     .page {
+      display: flow-root;
       page-break-after: always;
     }
     .page:last-child {
@@ -78,6 +79,7 @@ export function generateCharacterSheetHTML(
       background: #e0e0e0;
     }
     h2 {
+      line-height: 1.4;
       font-size: 10pt;
       font-weight: bold;
       margin: 0.3cm 0 0.15cm 0;
@@ -194,6 +196,8 @@ export function generateCharacterSheetHTML(
       font-weight: bold;
     }
     .footer {
+      line-height: 2;
+      padding-bottom: 0.2cm;
       margin-top: 0.5cm;
       padding-top: 0.2cm;
       border-top: 1px solid #666;
@@ -402,6 +406,8 @@ export function generateCharacterSheetHTML(
     })()}
 
 
+  </div>
+  <div class="page">
     <h2>${t('sheet.learnedSkills')}</h2>
     <div class="two-columns">
       <div style="display: grid; grid-template-columns: 1fr; gap: 0.2cm;">

@@ -1,4 +1,10 @@
 
+## Réparation PDF et emails
+- [x] Corriger le rendu des fiches de personnage et de faction, impression et téléchargement
+- [x] Envoyer les mêmes PDF traduits au joueur et à l'administration via Resend
+- [x] Vérifier les pages générées et les envois FR/EN/NL (acceptés par Resend ; réception en boîte non accessible)
+- [ ] Mise en ligne Netlify : dépend du déploiement externe, la version publique ne contient pas encore la correction
+
 ## Traduction NL 2027
 - [x] Sélecteur de langue (deux langues visibles) sur toutes les pages
 - [x] Compétences, catégories et effets FR/EN/NL alignés sur le lexique
