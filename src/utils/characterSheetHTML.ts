@@ -1,3 +1,4 @@
+import { ORGA_CONTACT_LINE } from './sheetContact';
 import { translateGameData } from "@/i18n/gameData";
 import { getGlande, glandeTexte } from '@/data/glandesDraconiques';
 import { translateFactionText } from "@/i18n/factionTexts2027";
@@ -52,6 +53,9 @@ export function generateCharacterSheetHTML(
     }
     * {
       box-sizing: border-box;
+      font-variant-ligatures: none;
+      font-kerning: none;
+      letter-spacing: normal;
     }
     body {
       font-family: Arial, sans-serif;
@@ -196,8 +200,8 @@ export function generateCharacterSheetHTML(
       font-weight: bold;
     }
     .footer {
-      line-height: 2;
-      padding-bottom: 0.2cm;
+      line-height: 1.5;
+      padding-bottom: 0.3cm;
       margin-top: 0.5cm;
       padding-top: 0.2cm;
       border-top: 1px solid #666;
@@ -469,8 +473,9 @@ export function generateCharacterSheetHTML(
     <div class="long-box"></div>
 
     <div class="footer">
-      <strong>${t('sheet.contact')}</strong> ${character.email} | 
-      <strong>${t('sheet.creationDate')}</strong> ${new Date().toLocaleDateString(language === 'en' ? 'en-US' : language === 'nl' ? 'nl-NL' : 'fr-FR')}
+      <div><strong>${t('sheet.contact')}</strong> ${character.email} &nbsp;|&nbsp; <strong>${t('sheet.creationDate')}</strong> ${new Date().toLocaleDateString(language === 'en' ? 'en-US' : language === 'nl' ? 'nl-NL' : 'fr-FR')}</div>
+      <div>${ORGA_CONTACT_LINE(language)}</div>
+      <div>${t('sheet.contactOrga')}</div>
     </div>
   </div>
 

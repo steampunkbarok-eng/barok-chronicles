@@ -1,3 +1,4 @@
+import { ORGA_CONTACT_LINE } from './sheetContact';
 export function generateBlankCharacterSheetHTML(language: 'fr' | 'en' | 'nl', t: (key: string) => string): string {
     return `
 <!DOCTYPE html>
@@ -12,6 +13,9 @@ export function generateBlankCharacterSheetHTML(language: 'fr' | 'en' | 'nl', t:
     }
     * {
       box-sizing: border-box;
+      font-variant-ligatures: none;
+      font-kerning: none;
+      letter-spacing: normal;
     }
     body {
       font-family: Arial, sans-serif;
@@ -157,8 +161,8 @@ export function generateBlankCharacterSheetHTML(language: 'fr' | 'en' | 'nl', t:
       font-weight: bold;
     }
     .footer {
-      line-height: 2;
-      padding-bottom: 0.2cm;
+      line-height: 1.5;
+      padding-bottom: 0.3cm;
       margin-top: 0.5cm;
       padding-top: 0.2cm;
       border-top: 1px solid #666;
@@ -255,10 +259,10 @@ export function generateBlankCharacterSheetHTML(language: 'fr' | 'en' | 'nl', t:
         <th style="width: 25%;">${t('sheet.level')} 4</th>
       </tr>
       ${Array(4).fill(0).map(() => `<tr>
-        <td style="min-height: 1cm; padding: 0.15cm;"></td>
-        <td style="min-height: 1cm; padding: 0.15cm;"></td>
-        <td style="min-height: 1cm; padding: 0.15cm;"></td>
-        <td style="min-height: 1cm; padding: 0.15cm;"></td>
+        <td style="height: 0.8cm; padding: 0.15cm;"></td>
+        <td style="height: 0.8cm; padding: 0.15cm;"></td>
+        <td style="height: 0.8cm; padding: 0.15cm;"></td>
+        <td style="height: 0.8cm; padding: 0.15cm;"></td>
       </tr>`).join('')}
     </table>
 
@@ -269,8 +273,8 @@ export function generateBlankCharacterSheetHTML(language: 'fr' | 'en' | 'nl', t:
         <th style="width: 50%;">${t('sheet.school')} 2</th>
       </tr>
       ${Array(3).fill(0).map(() => `<tr>
-        <td style="min-height: 0.8cm; padding: 0.15cm;"></td>
-        <td style="min-height: 0.8cm; padding: 0.15cm;"></td>
+        <td style="height: 0.8cm; padding: 0.15cm;"></td>
+        <td style="height: 0.8cm; padding: 0.15cm;"></td>
       </tr>`).join('')}
     </table>
 
@@ -309,7 +313,8 @@ export function generateBlankCharacterSheetHTML(language: 'fr' | 'en' | 'nl', t:
     <div class="long-box"></div>
 
     <div class="footer">
-      <strong>${t('sheet.blankSheet')}</strong>
+      <div><strong>${t('sheet.blankSheet')}</strong></div>
+      <div>${ORGA_CONTACT_LINE(language)}</div>
     </div>
   </div>
 

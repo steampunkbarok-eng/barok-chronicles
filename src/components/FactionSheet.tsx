@@ -196,6 +196,10 @@ export const generateFactionSheetHTML = (faction: FactionData, language: 'fr' | 
       box-sizing: border-box;
     }
     
+    html, body, * { font-variant-ligatures: none; font-kerning: none; text-rendering: geometricPrecision; letter-spacing: normal; word-spacing: normal; font-variant: normal; }
+    .section-title, .building-name, .faction-name, .header h1, .header .subtitle { line-height: 1.1 !important; }
+    .section-title { padding-bottom: 9px !important; }
+    .title-name::before { content: '◆ '; color: #D4A851; }
     .page { display: flow-root; break-after: page; }
     .page:last-child { break-after: auto; }
     @page {
@@ -204,7 +208,7 @@ export const generateFactionSheetHTML = (faction: FactionData, language: 'fr' | 
     }
     
     body {
-      font-family: Georgia, serif;
+      font-family: 'Times New Roman', Times, 'Liberation Serif', serif;
       background: #f5f0e6;
       color: #2c1810;
       font-size: 10pt;
@@ -240,7 +244,7 @@ export const generateFactionSheetHTML = (faction: FactionData, language: 'fr' | 
     }
     
     .header h1 {
-      font-family: Georgia, serif;
+      font-family: 'Times New Roman', Times, 'Liberation Serif', serif;
       font-size: 22pt;
       color: #6B1836;
       margin-bottom: 3px;
@@ -248,7 +252,7 @@ export const generateFactionSheetHTML = (faction: FactionData, language: 'fr' | 
     }
     
     .header .subtitle {
-      font-family: Georgia, serif;
+      font-family: 'Times New Roman', Times, 'Liberation Serif', serif;
       font-size: 11pt;
       color: #D4A851;
       letter-spacing: 0;
@@ -256,8 +260,10 @@ export const generateFactionSheetHTML = (faction: FactionData, language: 'fr' | 
     
     .faction-name {
       text-align: center;
-      font-family: Georgia, serif;
+      font-family: 'Times New Roman', Times, 'Liberation Serif', serif;
       font-size: 18pt;
+      font-weight: bold;
+      line-height: 1.3;
       color: #2c1810;
       margin: 15px 0;
       padding: 12px;
@@ -272,7 +278,7 @@ export const generateFactionSheetHTML = (faction: FactionData, language: 'fr' | 
     }
     
     .section-title {
-      font-family: Georgia, serif;
+      font-family: 'Times New Roman', Times, 'Liberation Serif', serif;
       font-size: 11pt;
       color: #6B1836;
       border-bottom: 1px solid #D4A851;
@@ -304,7 +310,7 @@ export const generateFactionSheetHTML = (faction: FactionData, language: 'fr' | 
     }
     
     .mark-value {
-      font-family: Georgia, serif;
+      font-family: 'Times New Roman', Times, 'Liberation Serif', serif;
       font-size: 18pt;
       color: #6B1836;
       font-weight: 600;
@@ -333,8 +339,10 @@ export const generateFactionSheetHTML = (faction: FactionData, language: 'fr' | 
     }
     
     .building-name {
-      font-family: Georgia, serif;
+      font-family: 'Times New Roman', Times, 'Liberation Serif', serif;
       font-size: 12pt;
+      font-weight: bold;
+      line-height: 1.3;
       color: #6B1836;
       margin-bottom: 4px;
     }
@@ -364,16 +372,13 @@ export const generateFactionSheetHTML = (faction: FactionData, language: 'fr' | 
     }
     
     .title-name {
-      line-height: 1.5;
-      font-family: Georgia, serif;
-      font-size: 11pt;
+      font-family: 'Times New Roman', Times, 'Liberation Serif', serif;
+      font-size: 12pt;
+      font-weight: bold;
+      line-height: 1;
       color: #6B1836;
-      margin-bottom: 6px;
-      display: inline-block;
-      background: linear-gradient(135deg, #6B1836, #8B2346);
-      color: #fff;
-      padding: 4px 12px;
-      border-radius: 15px;
+      padding: 0 0 8px 0;
+      margin-bottom: 4px;
     }
     
     .title-details {
@@ -433,7 +438,7 @@ export const generateFactionSheetHTML = (faction: FactionData, language: 'fr' | 
       color: #fff;
       border-radius: 8px;
       text-align: center;
-      font-family: Georgia, serif;
+      font-family: 'Times New Roman', Times, 'Liberation Serif', serif;
       font-size: 11pt;
       letter-spacing: 0;
       box-shadow: 0 4px 15px rgba(107, 24, 54, 0.3);

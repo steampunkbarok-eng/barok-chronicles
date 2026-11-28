@@ -24,6 +24,7 @@ import {
 } from "@/data/xpAchats";
 import EvenementsManager from "@/components/orga/EvenementsManager";
 import FactionsManager from "@/components/orga/FactionsManager";
+import { OrgaBlankSheetButton } from "@/components/orga/OrgaBlankSheetButton";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { GuideButton } from "@/components/GuideButton";
 import { useTri } from "@/i18n/tri";
@@ -387,6 +388,7 @@ const Orga = () => {
             <h1 className="font-serif text-2xl">{L('Gestion Orga','Organisation management','Organisatiebeheer')}</h1>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm">
+            <OrgaBlankSheetButton />
             <Link to="/verification-droits" className="text-sm underline text-primary mr-2">{L('Vérification des droits','Permission check','Controle van de rechten')}</Link>
             <Link to="/parcours-test" className="text-sm underline text-primary mr-2">{L('Parcours de test','Test walkthrough','Testparcours')}</Link>
             <LanguageSwitcher />
