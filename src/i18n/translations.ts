@@ -319,8 +319,8 @@ export const translations = {
     'sheet.progression': 'PROGRESSION & STATES',
     
     // Game Announcements
-    'announcements.title': 'GAME ANNOUNCEMENTS',
-    'announcements.announcement': 'Announcement',
+    'announcements.title': 'SHOUTS IN GAME',
+    'announcements.announcement': 'Shout',
     'announcements.effect': 'Effect',
     'announcements.abyss': 'Loss of X mental health points',
     'announcements.animateDead': 'The dead or dying target rises and serves their new master for an hour then returns to the cemetery.',
