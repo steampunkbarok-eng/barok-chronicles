@@ -351,6 +351,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      evenements_notes_orga: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          notes_orga: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

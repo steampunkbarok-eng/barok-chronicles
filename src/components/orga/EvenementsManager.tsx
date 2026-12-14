@@ -87,10 +87,12 @@ const EvenementsManager = ({ persos, userEmail, onXpChanged }: Props) => {
   const load = useCallback(async () => {
     const { data, error } = await supabase
       .from("evenements")
-      .select("*")
+      .select("id, nom, nom_en, nom_nl, date_debut, date_fin, lieu, description, description_en, description_nl, xp_attribuee, compte_rendu, statut, created_at, updated_at")
       .order("date_debut", { ascending: false });
-    if (error) toast.error(error.message);
-    else setEvenements((data as Evenement[]) || []);
+    if (error) { toast.error(error.message); return; }
+    const { data: notes } = await supabase.rpc("evenements_notes_orga");
+    const parId = new Map((notes || []).map((n: { id: string; notes_orga: string | null }) => [n.id, n.notes_orga]));
+    setEvenements(((data || []) as unknown as Evenement[]).map((e) => ({ ...e, notes_orga: parId.get(e.id) ?? null })));
   }, []);
 
   useEffect(() => {
