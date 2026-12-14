@@ -28,6 +28,7 @@ export type Database = {
           type_demande: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cout_xp?: number
           created_at?: string
@@ -74,6 +75,7 @@ export type Database = {
           updated_at: string
           xp_attribuee: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           evenement_id: string
@@ -128,6 +130,7 @@ export type Database = {
           updated_at: string
           xp_attribuee: number
         }
+        ComputedFields: never
         Insert: {
           compte_rendu?: string | null
           created_at?: string
@@ -187,6 +190,7 @@ export type Database = {
           titres: string[] | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           background?: string | null
           batiment?: string | null
@@ -239,6 +243,7 @@ export type Database = {
           type_evolution: string
           valeur: number | null
         }
+        ComputedFields: never
         Insert: {
           auteur?: string | null
           created_at?: string
@@ -270,7 +275,7 @@ export type Database = {
       personnages: {
         Row: {
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           deleted_at: string | null
           deleted_by: string | null
           email: string
@@ -284,9 +289,10 @@ export type Database = {
           updated_at: string
           xp: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          data: Json
+          data: NonNullable<Json>
           deleted_at?: string | null
           deleted_by?: string | null
           email: string
@@ -302,7 +308,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           deleted_at?: string | null
           deleted_by?: string | null
           email?: string
@@ -325,6 +331,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -354,7 +361,7 @@ export type Database = {
       is_faction_manager: { Args: { _faction: string }; Returns: boolean }
       is_orga: { Args: { _user_id: string }; Returns: boolean }
       liste_factions_publiques: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           id: string
           marque_collective: string
