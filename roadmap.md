@@ -1,4 +1,9 @@
 
+## Sélection des espèces
+- [x] Répartir les espèces en quatre listes trilingues triées alphabétiquement
+- [x] Signaler les Kouklas comme espèce à venir, sans la rendre sélectionnable
+- [x] Vérifier que la sélection unique et toutes les règles de personnage restent inchangées
+
 ## Aperçus intégrés et fiche vierge
 - [x] Aperçu avant téléchargement et envoi des fiches personnage/faction
 - [x] Fiche vierge FR/EN/NL avec aperçu et téléchargement A4

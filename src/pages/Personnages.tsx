@@ -28,6 +28,7 @@ import { GuideButton } from "@/components/GuideButton";
 import { translateGameData } from "@/i18n/gameData";
 import { generateCharacterSheetPdfBase64 } from "@/utils/characterSheetPdf";
 import { generateCharacterSheetHTML } from "@/utils/characterSheetHTML";
+import { SpeciesSelector } from "@/components/SpeciesSelector";
 
 interface Personnage {
   id: string;
@@ -1371,40 +1372,7 @@ const Personnages = () => {
                   </div>
 
 
-                  <div className="space-y-2">
-                    <Label htmlFor="espece">{t('characters.species')}</Label>
-                    <Select value={formData.espece} onValueChange={changerEspece}>
-                      <SelectTrigger>
-                        <SelectValue placeholder={t('characters.speciesPlaceholder')} />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-[400px]">
-                        <SelectGroup>
-                          <SelectLabel>{t('characters.speciesStandard')}</SelectLabel>
-                          {especes.slice(0, 22).map((esp) => (
-                            <SelectItem key={esp.nom} value={esp.nom}>
-                              <div className="flex flex-col">
-                                <span className="font-medium">{translateGameData(esp.nom, 'espece', language)}</span>
-                                <span className="text-xs text-muted-foreground">{t('selection.free')}: {esp.gratuit.split(' + ').map(s => translateGameData(s.trim(), 'especeSpecial', language)).join(' + ')}</span>
-                                <span className="text-xs text-destructive">{t('selection.forbidden')}: {esp.interdit.split(' + ').map(s => translateGameData(s.trim(), 'especeSpecial', language)).join(' + ')}</span>
-                              </div>
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                        <SelectGroup>
-                          <SelectLabel className="text-primary font-bold">{t('characters.speciesSpecial')}</SelectLabel>
-                          {especes.slice(22).map((esp) => (
-                            <SelectItem key={esp.nom} value={esp.nom}>
-                              <div className="flex flex-col">
-                                <span className="font-medium">{translateGameData(esp.nom, 'espece', language)}</span>
-                                <span className="text-xs text-muted-foreground">{t('selection.free')}: {esp.gratuit.split(' + ').map(s => translateGameData(s.trim(), 'especeSpecial', language)).join(' + ')}</span>
-                                <span className="text-xs text-destructive">{t('selection.forbidden')}: {esp.interdit.split(' + ').map(s => translateGameData(s.trim(), 'especeSpecial', language)).join(' + ')}</span>
-                              </div>
-                            </SelectItem>
-                          ))}
-                        </SelectGroup>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <SpeciesSelector value={formData.espece} onChange={changerEspece} />
 
                   {formData.espece === "Draconide" && (
                     <div className="space-y-2 p-3 border-2 border-primary/40 rounded-md bg-primary/5">
