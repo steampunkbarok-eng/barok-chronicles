@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
+import { magieAChoisir,
   ChoixMagie, compterSorts, coutSortsChoisis, ecoleChoisissable, ecolesRituels, ecolesSorts, nettoyerChoix,
   rituelAjoutable, sortAjoutable, sortRetirable,
 } from "./magie";
@@ -70,5 +70,18 @@ describe("rituels connus à la création", () => {
     const c: ChoixMagie = { ecoles: ["chamanisme", "lyrisme"], sorts: [], rituels: ["chamanisme-r1", "chamanisme-r2", "chamanisme-r3"] };
     expect(rituelAjoutable("chamanisme-r4", c, ["Ritualiste"], "Humains").ok).toBe(false);
     expect(rituelAjoutable("lyrisme-r1", c, ["Ritualiste"], "Humains").ok).toBe(true);
+  });
+});
+
+describe("fiches existantes à compléter", () => {
+  it("signale une fiche magique sans sort ni rituel nommé", () => {
+    expect(magieAChoisir({ competences: [{ nom: "Tisseur" }] })).toBe(true);
+    expect(magieAChoisir({ competences: [{ nom: "Ritualiste" }], sortsChoisis: [], rituelsChoisis: [] })).toBe(true);
+  });
+  it("ne signale ni les fiches sans magie ni celles déjà complétées", () => {
+    expect(magieAChoisir({ competences: [{ nom: "Forgeron" }] })).toBe(false);
+    expect(magieAChoisir({ competences: [{ nom: "Tisseur" }], sortsChoisis: ["necromancie-1-1"] })).toBe(false);
+    expect(magieAChoisir({ competences: [{ nom: "Ritualiste" }], rituelsChoisis: ["chamanisme-r1"] })).toBe(false);
+    expect(magieAChoisir(null)).toBe(false);
   });
 });

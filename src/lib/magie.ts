@@ -195,3 +195,16 @@ export const avertissementEcole = (ecoleId: string): Tri | undefined => ({
 /** Noms courts de toutes les écoles pratiquées (pour les titres de la fiche). */
 export const ecolesPratiquees = (choix: ChoixMagie, competences: string[], espece: string): string[] =>
   Array.from(new Set([...choix.ecoles, ...ecolesSorts(choix, competences, espece), ...ecolesRituels(choix, competences, espece)]));
+
+/**
+ * Une fiche déjà enregistrée doit-elle encore choisir ses sortilèges et rituels ?
+ * Vrai si le personnage a une compétence magique mais aucun sort ni rituel nommé.
+ */
+export const magieAChoisir = (data: { competences?: { nom: string }[]; sortsChoisis?: string[]; rituelsChoisis?: string[] } | null | undefined): boolean => {
+  const noms = (data?.competences || []).map((c) => c?.nom);
+  if (!noms.some((n) => COMPETENCES_MAGIQUES.includes(n))) return false;
+  return (data?.sortsChoisis || []).length === 0 && (data?.rituelsChoisis || []).length === 0;
+};
+
+export const aCompetenceMagique = (data: { competences?: { nom: string }[] } | null | undefined): boolean =>
+  (data?.competences || []).some((c) => COMPETENCES_MAGIQUES.includes(c?.nom));

@@ -10,3 +10,4 @@
 - Magic catalogue lives in `src/data/magieData.ts` (generated from the FR/EN/NL Magic book, line-aligned) and every access/cost rule in `src/lib/magie.ts`; the form, recap and sheet HTML only call those helpers. Why: one source for schools, spells and rituals across UI and PDF.
 - Spell counts (`sorts.nivN`) are derived from `sortsChoisis` whenever the selection changes; older sheets keep their unnamed counts until edited. Why: cost, Life Stones and emails still read the counts.
 - Rule tests run with Vitest 3 (`bunx vitest run`, Vite 5 compatible); `tests/pdf_regression.py` checks the trilingual PDFs including the magic selection.
+- Existing sheets reach the magic selection through `/personnages/:id?magie=1` (scrolls to `#section-magie`); `magieAChoisir` in `src/lib/magie.ts` decides who still has to choose. Why: one rule for the list notice and the sheet notice.

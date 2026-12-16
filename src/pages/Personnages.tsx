@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -31,7 +31,7 @@ import { generateCharacterSheetHTML } from "@/utils/characterSheetHTML";
 import { SpeciesSelector } from "@/components/SpeciesSelector";
 import { MagieSelector, LienReglesDrive } from "@/components/MagieSelector";
 import {
-  ChoixMagie, compterSorts, coutSortsChoisis, ecoleDe, ecolesPratiquees, getEcole, getRituel, getSort,
+  ChoixMagie, magieAChoisir, compterSorts, coutSortsChoisis, ecoleDe, ecolesPratiquees, getEcole, getRituel, getSort,
   memeChoix, nettoyerChoix, rituelAjoutable, sortAjoutable, sortRetirable,
 } from "@/lib/magie";
 
@@ -95,6 +95,7 @@ const Personnages = () => {
   const [evenementsDispo, setEvenementsDispo] = useState<EvenementLite[]>([]);
   const [evenementsParticipes, setEvenementsParticipes] = useState<string[]>([]);
   const { id: editId } = useParams();
+  const [searchParams] = useSearchParams();
   const [chargementFiche, setChargementFiche] = useState(false);
   const [ficheMeta, setFicheMeta] = useState<{ statut: string; xp: number } | null>(null);
   const [estOrga, setEstOrga] = useState(false);
@@ -262,6 +263,19 @@ const Personnages = () => {
       competencesGratuitesUtilisees: nbGratuites,
     };
   };
+
+  const allerALaMagie = () =>
+    document.getElementById("section-magie")?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  // Lien direct « choisir mes sorts » : amène à la sélection dès que la fiche est chargée
+  const [magieAtteinte, setMagieAtteinte] = useState(false);
+  useEffect(() => {
+    if (magieAtteinte || !editId || chargementFiche || !showForm || searchParams.get("magie") !== "1") return;
+    const section = document.getElementById("section-magie");
+    if (!section) return;
+    section.scrollIntoView({ block: "start" });
+    setMagieAtteinte(true);
+  });
 
   const fermerAvisRemiseANiveau = () => {
     if (editId) localStorage.setItem(`fiche_remise_niveau_vue_${editId}`, "1");
@@ -1277,6 +1291,27 @@ const Personnages = () => {
             )}
           </div>
         )}
+        {editId && !chargementFiche && showForm && magieAChoisir(formData) && (
+          <div role="status" data-testid="avis-magie" className="mb-6 rounded-lg border-2 border-primary bg-primary/10 p-4 text-sm space-y-3">
+            <p className="font-semibold">
+              {L(
+                "Nouveau : choisissez vos écoles, sortilèges et rituels",
+                "New: choose your schools, spells and rituals",
+                "Nieuw: kies je scholen, spreuken en rituelen",
+              )}
+            </p>
+            <p>
+              {L(
+                "Votre fiche a été rechargée avec la dernière mise à jour : tout ce que vous aviez encodé est conservé. Il vous reste à sélectionner vos écoles de magie, vos sorts et vos rituels, puis à enregistrer. Inutile de recréer votre personnage.",
+                "Your sheet has been reloaded with the latest update: everything you entered is kept. You only need to select your schools of magic, spells and rituals, then save. There is no need to recreate your character.",
+                "Je blad is herladen met de laatste update: alles wat je had ingevuld blijft bewaard. Je hoeft alleen nog je magiescholen, spreuken en rituelen te kiezen en op te slaan. Je personage opnieuw aanmaken is niet nodig.",
+              )}
+            </p>
+            <Button type="button" size="sm" onClick={allerALaMagie}>
+              {L("Choisir mes sorts et rituels", "Choose my spells and rituals", "Mijn spreuken en rituelen kiezen")}
+            </Button>
+          </div>
+        )}
         {showForm ? (
           <div className="grid lg:grid-cols-3 gap-6">
             {/* Formulaire principal */}
@@ -1818,6 +1853,7 @@ const Personnages = () => {
               {(formData.competences.some(c =>
                 ["Initié", "Ritualiste", "Tisseur", "Guérisseur", "Clerc", "Cérémonialiste"].includes(c.nom)
               ) || formData.afficherSortilleges) && (
+                <div id="section-magie" className="scroll-mt-4">
                 <MagieSelector
                   language={language}
                   competences={nomsCompetences}
@@ -1831,6 +1867,7 @@ const Personnages = () => {
                   onSort={basculerSort}
                   onRituel={basculerRituel}
                 />
+                </div>
               )}
 
               <Card className="ornament-border">

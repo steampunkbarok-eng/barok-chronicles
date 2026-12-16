@@ -4,6 +4,7 @@
 - [x] Noms courts des écoles dans les titres de la fiche et tableaux remplis sans ligne ni page en plus
 - [x] Rappel des livrets sur le Drive (premier personnage, sélection de magie, guide)
 - [x] Guérison réservée aux Clercs et aux Guérisseurs (confirmé par l'Orga)
+- [x] Fiches existantes : avis et bouton « Choisir mes sorts et rituels » sans recréer le personnage
 
 
 ## Sélection des espèces

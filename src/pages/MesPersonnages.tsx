@@ -11,7 +11,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { ArrowLeft, LogOut, ScrollText, Plus, History, Coins, Trash2 } from "lucide-react";
+import { ArrowLeft, LogOut, ScrollText, Plus, History, Coins, Trash2, Sparkles } from "lucide-react";
+import { aCompetenceMagique, magieAChoisir } from "@/lib/magie";
 import {
   DemandeXp,
   TypeDemande,
@@ -178,6 +179,11 @@ const MesPersonnages = () => {
   }
 
   const totalXp = persos.reduce((s, p) => s + (p.xp || 0), 0);
+  const aCompleter = persos.filter((p) => magieAChoisir(p.data));
+  const libelleMagie = (p: PersoRow) =>
+    magieAChoisir(p.data)
+      ? L("Choisir mes sorts et rituels", "Choose my spells and rituals", "Mijn spreuken en rituelen kiezen")
+      : L("Modifier mes sorts et rituels", "Edit my spells and rituals", "Mijn spreuken en rituelen wijzigen");
 
   return (
     <div className="min-h-screen bg-background">
@@ -202,6 +208,34 @@ const MesPersonnages = () => {
       </header>
 
       <main className="container mx-auto px-4 py-6 space-y-4">
+        {aCompleter.length > 0 && (
+          <div role="status" data-testid="avis-magie-liste" className="rounded-lg border-2 border-primary bg-primary/10 p-4 text-sm space-y-3">
+            <p className="font-semibold flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-primary" />
+              {L(
+                "Nouveau : choisissez vos écoles, sortilèges et rituels",
+                "New: choose your schools, spells and rituals",
+                "Nieuw: kies je scholen, spreuken en rituelen",
+              )}
+            </p>
+            <p>
+              {L(
+                "Votre fiche existante se recharge avec la mise à jour : inutile de recréer votre personnage. Ouvrez-la, sélectionnez vos écoles, sorts et rituels, puis enregistrez.",
+                "Your existing sheet reloads with the update: no need to recreate your character. Open it, select your schools, spells and rituals, then save.",
+                "Je bestaande blad wordt herladen met de update: je hoeft je personage niet opnieuw aan te maken. Open het, kies je scholen, spreuken en rituelen en sla op.",
+              )}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {aCompleter.map((p) => (
+                <Button key={p.id} size="sm" asChild>
+                  <a href={`/personnages/${p.id}?magie=1`} target="_blank" rel="noopener noreferrer">
+                    {`${p.prenom} ${p.nom}`.trim()}
+                  </a>
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between flex-wrap gap-2">
@@ -249,11 +283,20 @@ const MesPersonnages = () => {
                       {new Date(p.created_at).toLocaleDateString()}
                     </TableCell>
                     <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex flex-col items-end gap-2">
                       <Button size="sm" variant="outline" asChild>
                         <a href={`/personnages/${p.id}`} target="_blank" rel="noopener noreferrer">
                           {L("Modifier / faire évoluer", "Edit / evolve", "Bewerken / evolueren")}
                         </a>
                       </Button>
+                      {aCompetenceMagique(p.data) && (
+                        <Button size="sm" variant={magieAChoisir(p.data) ? "default" : "outline"} asChild>
+                          <a href={`/personnages/${p.id}?magie=1`} target="_blank" rel="noopener noreferrer">
+                            <Sparkles className="w-4 h-4 mr-1" /> {libelleMagie(p)}
+                          </a>
+                        </Button>
+                      )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
