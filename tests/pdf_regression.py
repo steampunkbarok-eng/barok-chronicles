@@ -17,7 +17,7 @@ async def main():
     const {generateCharacterSheetPdfBase64}=await import('/src/utils/characterSheetPdf.ts');
     const {translations}=await import('/src/i18n/translations.ts');
     const t=k=>translations[lang][k]||translations.en[k]||k;
-    const c={nom:'Test PDF '+lang, prenom:'Contrôle Orga', faction:'Test Orga 2026-2027', espece:'Draconide', competences:['Initié','Tisseur','Ritualiste','Clerc','Guérisseur','Mystique','Forgeron','Armurier','Endurance','Bretteur','Alphabétisation commune','Alphabétisation avancée'],pvTotal:3,paTotal:2,scoreBagarre:4,email:'steampunk.barok@gmail.com',pierresDeVie:24,abime:10,sorts:{niv1:2,niv2:2,niv3:1,niv4:1},glandeDraconique:'Mauve',marqueIndividuelle:'Semence du Dragon', origines:['Bande organisée','Bourgeois']};
+    const c={nom:'Test PDF '+lang, prenom:'Contrôle Orga', faction:'Test Orga 2026-2027', espece:'Draconide', competences:['Initié','Tisseur','Ritualiste','Clerc','Guérisseur','Mystique','Forgeron','Armurier','Endurance','Bretteur','Alphabétisation commune','Alphabétisation avancée'],pvTotal:3,paTotal:2,scoreBagarre:4,email:'steampunk.barok@gmail.com',pierresDeVie:24,abime:10,sorts:{niv1:2,niv2:2,niv3:1,niv4:1},glandeDraconique:'Mauve',marqueIndividuelle:'Semence du Dragon', origines:['Bande organisée','Bourgeois'], ecolesMagie:['arcanes','chamanisme'], sortsChoisis:['arcanes-1-1','arcanes-2-1','chamanisme-1-1','chamanisme-2-1','chamanisme-3-1','chamanisme-4-1','alchimie-1-1','guerison-1-1'], rituelsChoisis:['chamanisme-r1','chamanisme-r2','chamanisme-r3','alchimie-r1','alchimie-r2','alchimie-r5']};
     const f={nom:'Test PDF '+lang,propriete:'Fief de test',batiment:{type:'Bâtiment',nom:'Distillerie des Mille Saveurs',avantages:'3 Oliga sabré + 3 Alcool pur + 1 Tonnelet'},origines:['Bande organisée','Bourgeois'],marqueCollective:'Marque secrète',marqueCollectiveDetail:'Contacter Orga',descriptionCourte:'Test de génération',background:'Test de la fiche de faction complète.',contactEmail:'steampunk.barok@gmail.com',dateCreation:'27/11/2026'};
     const characterHTML=generateCharacterSheetHTML(c,lang,t),factionHTML=generateFactionSheetHTML(f,lang),blankHTML=generateBlankCharacterSheetHTML(lang,t),orgaHTML=generateOrgaBlankSheetHTML(lang,t);
     return {orgaHTML,orgaPDF:await generateCharacterSheetPdfBase64(orgaHTML),characterHTML,factionHTML,blankHTML,blankPDF:await generateCharacterSheetPdfBase64(blankHTML),characterPDF:await generateCharacterSheetPdfBase64(characterHTML),factionPDF:await generateCharacterSheetPdfBase64(factionHTML)};
@@ -40,6 +40,10 @@ async def main():
     assert len(printed.pages) == len(pdf.pages), (lang, kind, 'print pagination')
     if kind == 'character':
      assert 'steampunk.barok@gmail.com' in (printed.pages[1].extract_text() or ''), (lang,'missing orga contact under remarks')
+    if kind == 'character':
+     page1 = printed.pages[0].extract_text() or ''
+     for word in {'fr':['Arcanes','Chamanisme','Alchimie','Gri-gri','Barrière fantôme'],'en':['Arcana','Shamanism','Alchemy','Gris-gris','Phantom barrier'],'nl':['Arcanen','Sjamanisme','Alchemie','Gri-gri','Spookbarrière']}[lang]:
+      assert word in page1, (lang, 'missing magic selection on sheet', word)
     if kind not in ('blank','orga'):
      assert 'Test PDF '+lang in (printed.pages[0].extract_text() or ''), (lang,kind,'missing character/faction data')
     print(lang, kind, 'populated PDF and A4 print: PASS')

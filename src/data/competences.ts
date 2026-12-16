@@ -87,7 +87,7 @@ export const competencesDisponibles: Competence[] = [
   { nom: "Enchanteur", cout: 3, categorie: "Magique", prerequis: "Transcendance niv.1", effet: "Canalisation d'énergie dans les objets, armes et armures" },
   { nom: "Initié", cout: 4, categorie: "Magique", prerequis: "Alchimiste", effet: "20 pierres de vie + sorts et rituels d'alchimie" },
   { nom: "Tatoueur", cout: 2, categorie: "Magique", prerequis: "Tisseur", effet: "Tatouages rituels TI (pouvoirs temporaires/permanents) — nécessite l'école Chamanisme" },
-  { nom: "Tisseur", cout: 3, categorie: "Magique", prerequis: "Alphabétisation avancée", effet: "2 écoles au choix (hors divine) + Guérison, sans accès à l'Arcanisme. Pierres = 10 + 2 par niveau de sorts. Incompatible avec Clerc" },
+  { nom: "Tisseur", cout: 3, categorie: "Magique", prerequis: "Alphabétisation avancée", effet: "2 écoles au choix, sans accès aux Arcanes, à la Guérison ni à l'Alchimie. Pierres = 10 + 2 par niveau de sorts. Incompatible avec Clerc" },
 
   { nom: "Transcendance niv.1", cout: 1, categorie: "Magique", prerequis: "Tisseur", effet: "+2 pierres vie" },
   { nom: "Transcendance niv.2", cout: 2, categorie: "Magique", prerequis: "Transcendance niv.1", effet: "+4 pierres vie" },

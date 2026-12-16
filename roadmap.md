@@ -1,3 +1,10 @@
+## Écoles, sortilèges et rituels
+- [x] Catalogue FR/EN/NL des 11 écoles, 91 sorts et 50 rituels tiré du Livre de Magie
+- [x] Choix des deux écoles, des sorts (coût, paliers) et des rituels (3 par école) à la création
+- [x] Noms courts des écoles dans les titres de la fiche et tableaux remplis sans ligne ni page en plus
+- [x] Rappel des livrets sur le Drive (premier personnage, sélection de magie, guide)
+- [x] Guérison réservée aux Clercs et aux Guérisseurs (confirmé par l'Orga)
+
 
 ## Sélection des espèces
 - [x] Répartir les espèces en quatre listes trilingues triées alphabétiquement

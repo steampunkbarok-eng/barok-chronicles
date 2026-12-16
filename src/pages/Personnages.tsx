@@ -29,6 +29,11 @@ import { translateGameData } from "@/i18n/gameData";
 import { generateCharacterSheetPdfBase64 } from "@/utils/characterSheetPdf";
 import { generateCharacterSheetHTML } from "@/utils/characterSheetHTML";
 import { SpeciesSelector } from "@/components/SpeciesSelector";
+import { MagieSelector, LienReglesDrive } from "@/components/MagieSelector";
+import {
+  ChoixMagie, compterSorts, coutSortsChoisis, ecoleDe, ecolesPratiquees, getEcole, getRituel, getSort,
+  memeChoix, nettoyerChoix, rituelAjoutable, sortAjoutable, sortRetirable,
+} from "@/lib/magie";
 
 interface Personnage {
   id: string;
@@ -48,6 +53,9 @@ interface Personnage {
   pointsDepenses: number;
   competences: { nom: string; cout: number; gratuite?: boolean }[];
   sorts: { niv1: number; niv2: number; niv3: number; niv4: number };
+  ecolesMagie?: string[];
+  sortsChoisis?: string[];
+  rituelsChoisis?: string[];
   pierresDeVie: number;
   materielTO: string[];
   email: string;
@@ -132,6 +140,9 @@ const Personnages = () => {
     pointsDepenses: 0,
     competences: [],
     sorts: { niv1: 0, niv2: 0, niv3: 0, niv4: 0 },
+      ecolesMagie: [],
+      sortsChoisis: [],
+      rituelsChoisis: [],
     pierresDeVie: 0,
     materielTO: [],
     email: "",
@@ -389,7 +400,7 @@ const Personnages = () => {
         genererRecapitulatif();
       }
     }
-  }, [formData.espece, formData.competences, formData.nbEvenements, formData.glandeDraconique, formData.marqueIndividuelle, language]);
+  }, [formData.espece, formData.competences, formData.nbEvenements, formData.glandeDraconique, formData.marqueIndividuelle, formData.sorts, formData.ecolesMagie, formData.sortsChoisis, formData.rituelsChoisis, formData.pierresDeVie, language]);
 
   const getInterditsFromFaction = (): string[] => {
     const faction = factions.find(f => f.nom === formData.faction);
@@ -521,6 +532,24 @@ const Personnages = () => {
       recap.push(`   ${t('summary.total')}: ${totalSorts} ${t('summary.spellCount')} - ${t('summary.cost')}: ${coutSorts} ${t('selection.pts')}`);
     }
 
+    // Écoles choisies, sortilèges et rituels nommés
+    const ecolesRecap = ecolesPratiquees(choixMagie, nomsCompetences, formData.espece);
+    if (ecolesRecap.length > 0) {
+      recap.push('');
+      recap.push(`🔮 ${L("Écoles de magie", "Schools of magic", "Magiescholen")}: ${ecolesRecap.map((id) => getEcole(id)?.nom[language]).join(' · ')}`);
+      choixMagie.sorts.forEach((id) => {
+        const sort = getSort(id);
+        if (sort) recap.push(`   • ${sort.nom[language]} (${getEcole(ecoleDe(id))?.nom[language]}, ${t('summary.level')} ${sort.niveau} = ${sort.niveau} ${t('selection.pts')})`);
+      });
+      if (choixMagie.rituels.length > 0) {
+        recap.push(`📿 ${L("Rituels connus", "Known rituals", "Gekende rituelen")}:`);
+        choixMagie.rituels.forEach((id) => {
+          const rituel = getRituel(id);
+          if (rituel) recap.push(`   • ${rituel.nom[language]} (${getEcole(ecoleDe(id))?.nom[language]})`);
+        });
+      }
+    }
+
     if (formData.origine) {
       recap.push('');
       recap.push(`🌍 ${t('summary.origin')}: ${translateGameData(formData.origine, 'origine', language)} (${formData.goOrigine} GO)`);
@@ -635,6 +664,9 @@ const Personnages = () => {
       competencesGratuitesUtilisees: 0,
       niveauxSortsGratuitsUtilises: 0,
       sorts: { niv1: 0, niv2: 0, niv3: 0, niv4: 0 },
+      ecolesMagie: [],
+      sortsChoisis: [],
+      rituelsChoisis: [],
       pierresDeVie: pierres,
       chamanismeTatoueur: "",
       glandeDraconique: nouvelleEspece === "Draconide" ? formData.glandeDraconique : "",
@@ -826,45 +858,94 @@ const Personnages = () => {
     });
   };
 
-  const handleSortChange = (niveau: 'niv1' | 'niv2' | 'niv3' | 'niv4', newValue: number) => {
-    const newSorts = { ...formData.sorts, [niveau]: newValue };
-    const newCoutSorts = newSorts.niv1 * 1 + newSorts.niv2 * 2 + newSorts.niv3 * 3 + newSorts.niv4 * 4;
+  /* ───────── Écoles, sortilèges et rituels ───────── */
+  const nomsCompetences = formData.competences.map((c) => c.nom);
+  const choixMagie: ChoixMagie = {
+    ecoles: formData.ecolesMagie || [],
+    sorts: formData.sortsChoisis || [],
+    rituels: formData.rituelsChoisis || [],
+  };
+  const sortsSansNom = choixMagie.sorts.length === 0
+    ? formData.sorts.niv1 + formData.sorts.niv2 + formData.sorts.niv3 + formData.sorts.niv4
+    : 0;
+  const niveauxMaitrises = (x: { niv1: number; niv2: number; niv3: number; niv4: number }) =>
+    [x.niv1, x.niv2, x.niv3, x.niv4].filter((n) => n > 0).length;
 
+  /** Enregistre la sélection ; recalcule coût, niveaux gratuits et Pierres de Vie quand les sorts changent. */
+  const appliquerChoixMagie = (choix: ChoixMagie): boolean => {
+    const maj = { ecolesMagie: choix.ecoles, sortsChoisis: choix.sorts, rituelsChoisis: choix.rituels };
+    if (choix.sorts.join() === choixMagie.sorts.join()) {
+      setFormData({ ...formData, ...maj });
+      return true;
+    }
+    const newSorts = compterSorts(choix.sorts);
+    const newCoutSorts = coutSortsChoisis(choix.sorts);
     // Budget de points restant hors sorts (les compétences ont déjà consommé pointsDepenses)
     const budgetPoints = formData.pointsCreation - formData.pointsDepenses;
-
     let nouveauxNiveauxGratuitsUtilises = 0;
     if (newCoutSorts > budgetPoints) {
       nouveauxNiveauxGratuitsUtilises = newCoutSorts - budgetPoints;
       if (nouveauxNiveauxGratuitsUtilises > niveauxSortsGratuitsDisponibles) {
-        toast.error("Points de création et niveaux gratuits insuffisants !");
+        toast.error(L("Points de création et niveaux gratuits insuffisants !", "Not enough creation points and free levels!", "Onvoldoende creatiepunten en gratis niveaus!"));
+        return false;
+      }
+    }
+    // Tisseur / Clerc : +2 Pierres de Vie par niveau de sorts maîtrisé
+    let nouveauxPierres = formData.pierresDeVie;
+    if (nomsCompetences.some((n) => n === "Tisseur" || n === "Clerc")) {
+      nouveauxPierres += 2 * (niveauxMaitrises(newSorts) - niveauxMaitrises(formData.sorts));
+    }
+    setFormData({
+      ...formData,
+      ...maj,
+      sorts: newSorts,
+      pierresDeVie: Math.max(0, nouveauxPierres),
+      niveauxSortsGratuitsUtilises: nouveauxNiveauxGratuitsUtilises,
+    });
+    return true;
+  };
+
+  const changerEcoleMagie = (index: number, ecoleId: string) => {
+    const ecoles = [...choixMagie.ecoles];
+    if (ecoleId) ecoles[index] = ecoleId;
+    else ecoles.splice(index, 1);
+    appliquerChoixMagie(nettoyerChoix({ ...choixMagie, ecoles: ecoles.filter(Boolean) }, nomsCompetences, formData.espece));
+  };
+
+  const basculerSort = (sortId: string) => {
+    const retire = choixMagie.sorts.includes(sortId);
+    const verdict = retire ? sortRetirable(sortId, choixMagie) : sortAjoutable(sortId, choixMagie, nomsCompetences, formData.espece);
+    if (!verdict.ok) {
+      if (verdict.raison) toast.error(verdict.raison[language]);
+      return;
+    }
+    appliquerChoixMagie({
+      ...choixMagie,
+      sorts: retire ? choixMagie.sorts.filter((id) => id !== sortId) : [...choixMagie.sorts, sortId],
+    });
+  };
+
+  const basculerRituel = (rituelId: string) => {
+    const retire = choixMagie.rituels.includes(rituelId);
+    if (!retire) {
+      const verdict = rituelAjoutable(rituelId, choixMagie, nomsCompetences, formData.espece);
+      if (!verdict.ok) {
+        if (verdict.raison) toast.error(verdict.raison[language]);
         return;
       }
     }
-
-    // Recalculer les pierres de vie si Tisseur ou Clerc (+2 par niveau de sort utilisé)
-    let nouveauxPierres = formData.pierresDeVie;
-    const hasTisseurOrClerc = formData.competences.some(c => c.nom === "Tisseur" || c.nom === "Clerc");
-    if (hasTisseurOrClerc) {
-      let niveauxUtilises = 0;
-      if (newSorts.niv1 > 0) niveauxUtilises++;
-      if (newSorts.niv2 > 0) niveauxUtilises++;
-      if (newSorts.niv3 > 0) niveauxUtilises++;
-      if (newSorts.niv4 > 0) niveauxUtilises++;
-      nouveauxPierres = 10 + (niveauxUtilises * 2);
-    }
-
-    setFormData({
-      ...formData,
-      sorts: newSorts,
-      pierresDeVie: nouveauxPierres,
-      niveauxSortsGratuitsUtilises: nouveauxNiveauxGratuitsUtilises
+    appliquerChoixMagie({
+      ...choixMagie,
+      rituels: retire ? choixMagie.rituels.filter((id) => id !== rituelId) : [...choixMagie.rituels, rituelId],
     });
-
-    if (nouveauxNiveauxGratuitsUtilises > formData.niveauxSortsGratuitsUtilises) {
-      toast.success("Sort ajouté (niveaux gratuits utilisés) !");
-    }
   };
+
+  // Une compétence retirée ou une espèce changée peut fermer une école : on retire les choix devenus invalides.
+  useEffect(() => {
+    const propre = nettoyerChoix(choixMagie, nomsCompetences, formData.espece);
+    if (!memeChoix(propre, choixMagie)) appliquerChoixMagie(propre);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nomsCompetences.join("|"), formData.espece]);
 
   const handleAnnulerCreation = () => {
     const hasData = formData.nomTO || formData.nomTI || formData.espece || formData.competences.length > 0;
@@ -987,6 +1068,9 @@ const Personnages = () => {
       marqueIndividuelleDetail: nouveauPersonnage.marqueIndividuelleDetail || undefined,
       glandeDraconique: nouveauPersonnage.glandeDraconique || undefined,
       sorts: nouveauPersonnage.sorts,
+      ecolesMagie: nouveauPersonnage.ecolesMagie,
+      sortsChoisis: nouveauPersonnage.sortsChoisis,
+      rituelsChoisis: nouveauPersonnage.rituelsChoisis,
       afficherSortilleges: nouveauPersonnage.afficherSortilleges,
     }, language, t);
 
@@ -1015,6 +1099,9 @@ const Personnages = () => {
       pointsDepenses: 0,
       competences: [],
       sorts: { niv1: 0, niv2: 0, niv3: 0, niv4: 0 },
+      ecolesMagie: [],
+      sortsChoisis: [],
+      rituelsChoisis: [],
       pierresDeVie: 0,
       materielTO: [],
       email: "",
@@ -1727,112 +1814,23 @@ const Personnages = () => {
                 </CardContent>
               </Card>
 
-              {/* Section Sorts - Visible si compétence magique OU case cochée */}
+              {/* Écoles, sortilèges et rituels - visible si compétence magique OU case cochée */}
               {(formData.competences.some(c =>
                 ["Initié", "Ritualiste", "Tisseur", "Guérisseur", "Clerc", "Cérémonialiste"].includes(c.nom)
               ) || formData.afficherSortilleges) && (
-                <Card className="ornament-border">
-                  <CardHeader>
-                    <CardTitle>{t('spells.title')}</CardTitle>
-                    <CardDescription>
-                      {t('spells.selectMax')} - {t('spells.cost')}: {coutSorts} {t('selection.pts')}
-                      {pointsRestants <= 0 && <span className="text-destructive ml-2">({t('spells.noMorePoints')})</span>}
-                      <div className="mt-2">
-                        {t('spells.freeLevels')}: <span className="font-bold">{niveauxSortsGratuitsRestants}/{niveauxSortsGratuitsDisponibles} {t('spells.available')}</span>
-                      </div>
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <Label htmlFor="sorts-niv1">{t('spells.level1')}</Label>
-                      <Select
-                        value={formData.sorts.niv1.toString()}
-                        onValueChange={(value) => handleSortChange('niv1', parseInt(value))}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="0">{t('spells.spellCount0')}</SelectItem>
-                          <SelectItem value="1">{t('spells.spellCount1')}</SelectItem>
-                          <SelectItem value="2">{t('spells.spellCount2')}</SelectItem>
-                          <SelectItem value="3">{t('spells.spellCount3')}</SelectItem>
-                          <SelectItem value="4">{t('spells.spellCount4')}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="sorts-niv2">{t('spells.level2')}</Label>
-                      <Select
-                        value={formData.sorts.niv2.toString()}
-                        onValueChange={(value) => handleSortChange('niv2', parseInt(value))}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="0">{t('spells.spellCount0')}</SelectItem>
-                          <SelectItem value="1">{t('spells.spellCount1')}</SelectItem>
-                          <SelectItem value="2">{t('spells.spellCount2')}</SelectItem>
-                          <SelectItem value="3">{t('spells.spellCount3')}</SelectItem>
-                          <SelectItem value="4">{t('spells.spellCount4')}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="sorts-niv3">{t('spells.level3')}</Label>
-                      <Select
-                        value={formData.sorts.niv3.toString()}
-                        onValueChange={(value) => handleSortChange('niv3', parseInt(value))}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="0">{t('spells.spellCount0')}</SelectItem>
-                          <SelectItem value="1">{t('spells.spellCount1')}</SelectItem>
-                          <SelectItem value="2">{t('spells.spellCount2')}</SelectItem>
-                          <SelectItem value="3">{t('spells.spellCount3')}</SelectItem>
-                          <SelectItem value="4">{t('spells.spellCount4')}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="sorts-niv4">{t('spells.level4')}</Label>
-                      <Select
-                        value={formData.sorts.niv4.toString()}
-                        onValueChange={(value) => handleSortChange('niv4', parseInt(value))}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="0">{t('spells.spellCount0')}</SelectItem>
-                          <SelectItem value="1">{t('spells.spellCount1')}</SelectItem>
-                          <SelectItem value="2">{t('spells.spellCount2')}</SelectItem>
-                          <SelectItem value="3">{t('spells.spellCount3')}</SelectItem>
-                          <SelectItem value="4">{t('spells.spellCount4')}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  <div className="bg-accent/20 p-4 rounded-lg">
-                    <p className="text-sm font-medium">{t('spells.summary')}:</p>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2 text-sm">
-                      <div>{t('summary.level').substring(0, 3)}.1: <span className="font-bold text-primary">{formData.sorts.niv1}</span></div>
-                      <div>{t('summary.level').substring(0, 3)}.2: <span className="font-bold text-primary">{formData.sorts.niv2}</span></div>
-                      <div>{t('summary.level').substring(0, 3)}.3: <span className="font-bold text-primary">{formData.sorts.niv3}</span></div>
-                      <div>{t('summary.level').substring(0, 3)}.4: <span className="font-bold text-primary">{formData.sorts.niv4}</span></div>
-                    </div>
-                    <p className="text-sm mt-2">{t('summary.total')}: <span className="font-bold text-primary">{formData.sorts.niv1 + formData.sorts.niv2 + formData.sorts.niv3 + formData.sorts.niv4} {t('summary.spellCount')}</span> - {t('summary.cost')}: <span className="font-bold text-primary">{coutSorts} {t('selection.pts')}</span></p>
-                  </div>
-                </CardContent>
-              </Card>
+                <MagieSelector
+                  language={language}
+                  competences={nomsCompetences}
+                  espece={formData.espece}
+                  choix={choixMagie}
+                  coutSorts={coutSorts}
+                  sortsSansNom={sortsSansNom}
+                  niveauxGratuitsRestants={niveauxSortsGratuitsRestants}
+                  niveauxGratuitsDisponibles={niveauxSortsGratuitsDisponibles}
+                  onEcole={changerEcoleMagie}
+                  onSort={basculerSort}
+                  onRituel={basculerRituel}
+                />
               )}
 
               <Card className="ornament-border">
@@ -1913,6 +1911,10 @@ const Personnages = () => {
                     <Plus className="h-5 w-5" />
                     {t('characters.createFirst')}
                   </Button>
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    {L("Curieux des règles avant de commencer ?", "Curious about the rules before you start?", "Benieuwd naar de regels voor je begint?")}{" "}
+                    <LienReglesDrive language={language} />
+                  </p>
                 </CardContent>
               </Card>
             ) : (
@@ -1994,6 +1996,9 @@ const Personnages = () => {
                           marqueIndividuelle: perso.marqueIndividuelle || undefined,
                           glandeDraconique: perso.glandeDraconique || undefined,
                           sorts: perso.sorts,
+                          ecolesMagie: perso.ecolesMagie,
+                          sortsChoisis: perso.sortsChoisis,
+                          rituelsChoisis: perso.rituelsChoisis,
                           afficherSortilleges: perso.afficherSortilleges || false
                         }}
                       />

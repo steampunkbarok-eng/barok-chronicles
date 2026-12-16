@@ -7,3 +7,6 @@
 - `/verification-droits` (orga only) calls the `verifier-permissions` function, which creates temporary accounts, tests each role for real, then deletes everything. Update its checks whenever access rules change.
 - Sheet PDFs (html2canvas) avoid filled pills/inline-blocks behind text and use 'Times New Roman'/Arial stacks; character sheets print Orga contact via `src/utils/sheetContact.ts`. Why: html2canvas misplaces text vertically with fallback fonts.
 - The Orga print edition of the blank sheet (`orgaBlankSheetHTML.ts`, button in /orga) reuses the standard blank sheet's style and page 3. Why: one source for the announcements page.
+- Magic catalogue lives in `src/data/magieData.ts` (generated from the FR/EN/NL Magic book, line-aligned) and every access/cost rule in `src/lib/magie.ts`; the form, recap and sheet HTML only call those helpers. Why: one source for schools, spells and rituals across UI and PDF.
+- Spell counts (`sorts.nivN`) are derived from `sortsChoisis` whenever the selection changes; older sheets keep their unnamed counts until edited. Why: cost, Life Stones and emails still read the counts.
+- Rule tests run with Vitest 3 (`bunx vitest run`, Vite 5 compatible); `tests/pdf_regression.py` checks the trilingual PDFs including the magic selection.

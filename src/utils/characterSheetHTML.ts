@@ -2,6 +2,7 @@ import { ORGA_CONTACT_LINE } from './sheetContact';
 import { translateGameData } from "@/i18n/gameData";
 import { getGlande, glandeTexte } from '@/data/glandesDraconiques';
 import { translateFactionText } from "@/i18n/factionTexts2027";
+import { ecoleDe, ecolesRituels, ecolesSorts, getEcole, getRituel, getSort } from "@/lib/magie";
 
 interface SheetCharacter {
   nom: string;
@@ -27,6 +28,9 @@ interface SheetCharacter {
   glandeDraconique?: string;
   sorts?: { niv1: number; niv2: number; niv3: number; niv4: number };
   afficherSortilleges?: boolean;
+  ecolesMagie?: string[];
+  sortsChoisis?: string[];
+  rituelsChoisis?: string[];
 }
 
 export function generateCharacterSheetHTML(
@@ -39,6 +43,24 @@ export function generateCharacterSheetHTML(
   const afficherMagie = aCompetenceMagique || character.afficherSortilleges;
   // Téphromancie : les Pierres de Vie deviennent des Obsidiennes de la Mort
   const tephromancie = character.marqueIndividuelle === "Téphromancie";
+
+  // Écoles choisies, sortilèges et rituels nommés (mêmes tableaux, mêmes lignes que la fiche à remplir)
+  const choixMagie = { ecoles: character.ecolesMagie || [], sorts: character.sortsChoisis || [], rituels: character.rituelsChoisis || [] };
+  const court = (texte: string, max: number) => (texte.length > max ? `${texte.slice(0, max - 1).trimEnd()}…` : texte);
+  const nomEcole = (id: string) => getEcole(id)?.nom[language] || '';
+  const titreEcoles = (ids: string[]) =>
+    ids.map((id, i) => `<span style="padding-left: ${i === 0 ? '2.5cm' : '1cm'};">${nomEcole(id)}</span>`).join('');
+  const ecolesDesSorts = ecolesSorts(choixMagie, character.competences, character.espece);
+  const ecolesDesRituels = ecolesRituels(choixMagie, character.competences, character.espece);
+  const enTeteSorts = titreEcoles(ecolesDesSorts.length ? ecolesDesSorts : choixMagie.ecoles);
+  const enTeteRituels = titreEcoles(ecolesDesRituels.length ? ecolesDesRituels : choixMagie.ecoles);
+  const sortsParNiveau = [1, 2, 3, 4].map((niveau) =>
+    choixMagie.sorts.map(getSort).filter((s) => s && s.niveau === niveau).map((s) => s!.nom[language]));
+  const celluleVide = '<td style="min-height: 1.5cm; padding: 0.2cm;"></td>';
+  const cellule = (texte: string | undefined, max: number) =>
+    texte ? `<td style="padding: 0 0.1cm 0.16cm 0.1cm; font-size: 7.5pt; line-height: 1.25;">${court(texte, max)}</td>` : celluleVide;
+  // Deux lignes d'écoles comme sur la fiche vierge ; une ligne de plus seulement si une 3e école de rituels existe
+  const lignesRituels = Math.max(2, ecolesDesRituels.length);
 
   return `
 <!DOCTYPE html>
@@ -307,7 +329,7 @@ export function generateCharacterSheetHTML(
       </div>
     </div>
 
-    ${afficherMagie ? `<h2>${t('sheet.spells')}</h2>
+    ${afficherMagie ? `<h2>${t('sheet.spells')}${enTeteSorts}</h2>
     <table>
       <tr>
         <th style="width: 25%;">${t('sheet.level')} 1</th>
@@ -315,44 +337,18 @@ export function generateCharacterSheetHTML(
         <th style="width: 25%;">${t('sheet.level')} 3</th>
         <th style="width: 25%;">${t('sheet.level')} 4</th>
       </tr>
-      ${Array(6).fill(0).map(() => `<tr>
-        <td style="min-height: 1.5cm; padding: 0.2cm;"></td>
-        <td style="min-height: 1.5cm; padding: 0.2cm;"></td>
-        <td style="min-height: 1.5cm; padding: 0.2cm;"></td>
-        <td style="min-height: 1.5cm; padding: 0.2cm;"></td>
-      </tr>`).join('')}
+      ${Array(6).fill(0).map((_, ligne) => `<tr>${sortsParNiveau.map((noms) => cellule(noms[ligne], 34)).join('')}</tr>`).join('')}
     </table>` : ''}
 
-    ${afficherMagie ? `<h2>${t('sheet.rituals')}</h2>
+    ${afficherMagie ? `<h2>${t('sheet.rituals')}${enTeteRituels}</h2>
     <table>
-      <tr>
-        <th style="width: 16.66%;">${t('sheet.school')} 1 ${t('sheet.spell')} 1</th>
-        <th style="width: 16.66%;">${t('sheet.school')} 1 ${t('sheet.spell')} 2</th>
-        <th style="width: 16.66%;">${t('sheet.school')} 1 ${t('sheet.spell')} 3</th>
-        <th style="width: 16.66%;">${t('sheet.school')} 1 ${t('sheet.spell')} 4</th>
-        <th style="width: 16.66%;">${t('sheet.school')} 1 ${t('sheet.spell')} 5</th>
-      </tr>
-      <tr>
-        <td style="min-height: 1.5cm; padding: 0.2cm;"></td>
-        <td style="min-height: 1.5cm; padding: 0.2cm;"></td>
-        <td style="min-height: 1.5cm; padding: 0.2cm;"></td>
-        <td style="min-height: 1.5cm; padding: 0.2cm;"></td>
-        <td style="min-height: 1.5cm; padding: 0.2cm;"></td>
-      </tr>
-      <tr>
-        <th style="width: 16.66%;">${t('sheet.school')} 2 ${t('sheet.spell')} 1</th>
-        <th style="width: 16.66%;">${t('sheet.school')} 2 ${t('sheet.spell')} 2</th>
-        <th style="width: 16.66%;">${t('sheet.school')} 2 ${t('sheet.spell')} 3</th>
-        <th style="width: 16.66%;">${t('sheet.school')} 2 ${t('sheet.spell')} 4</th>
-        <th style="width: 16.66%;">${t('sheet.school')} 2 ${t('sheet.spell')} 5</th>
-      </tr>
-      <tr>
-        <td style="min-height: 1.5cm; padding: 0.2cm;"></td>
-        <td style="min-height: 1.5cm; padding: 0.2cm;"></td>
-        <td style="min-height: 1.5cm; padding: 0.2cm;"></td>
-        <td style="min-height: 1.5cm; padding: 0.2cm;"></td>
-        <td style="min-height: 1.5cm; padding: 0.2cm;"></td>
-      </tr>
+      ${Array(lignesRituels).fill(0).map((_, ligne) => {
+        const ecoleId = ecolesDesRituels[ligne];
+        const rituels = ecoleId ? choixMagie.rituels.filter((id) => ecoleDe(id) === ecoleId).map((id) => getRituel(id)?.nom[language]) : [];
+        const enTete = (n: number) => ecoleId ? `${nomEcole(ecoleId)} ${n}` : `${t('sheet.school')} ${ligne + 1} ${t('sheet.spell')} ${n}`;
+        return `<tr>${[1, 2, 3, 4, 5].map((n) => `<th style="width: 20%;">${enTete(n)}</th>`).join('')}</tr>
+      <tr>${[0, 1, 2, 3, 4].map((n) => cellule(rituels[n], 25)).join('')}</tr>`;
+      }).join('')}
     </table>` : ''}
 
     <div class="two-columns">

@@ -303,8 +303,8 @@ export const competenceEffectsEn2027: Record<string, string> = {
   "20 pierres de vie + sorts et rituels d'alchimie": "20 life stones + alchemy spells and rituals",
   "Tatouages rituels TI (pouvoirs temporaires/permanents) — nécessite l'école Chamanisme":
     "In-character ritual tattoos (temporary/permanent powers) — requires the Shamanism school",
-  "2 écoles au choix (hors divine) + Guérison, sans accès à l'Arcanisme. Pierres = 10 + 2 par niveau de sorts. Incompatible avec Clerc":
-    "2 chosen schools (no divine) + Healing, no access to Arcanism. Stones = 10 + 2 per spell level. Incompatible with Cleric",
+  "2 écoles au choix, sans accès aux Arcanes, à la Guérison ni à l'Alchimie. Pierres = 10 + 2 par niveau de sorts. Incompatible avec Clerc":
+    "2 chosen schools, no access to Arcana, Healing or Alchemy. Stones = 10 + 2 per spell level. Incompatible with Cleric",
   "Stabilisation + annulation d'empoisonnement ; bandage → +1 PV après 10 min":
     "Stabilisation + cancels poisoning; bandage → +1 HP after 10 minutes",
   "Fouille du donjon et des décombres (15 min, 2×/événement)":
@@ -400,8 +400,8 @@ export const competenceEffectsNl2027: Record<string, string> = {
   "20 pierres de vie + sorts et rituels d'alchimie": "20 levensstenen + alchemiespreuken en -rituelen",
   "Tatouages rituels TI (pouvoirs temporaires/permanents) — nécessite l'école Chamanisme":
     "Rituele tatoeages in het spel (tijdelijke/permanente krachten) — vereist de school Sjamanisme",
-  "2 écoles au choix (hors divine) + Guérison, sans accès à l'Arcanisme. Pierres = 10 + 2 par niveau de sorts. Incompatible avec Clerc":
-    "2 gekozen scholen (geen goddelijke) + Genezing, zonder toegang tot Arcanisme. Stenen = 10 + 2 per spreukniveau. Onverenigbaar met Geestelijke",
+  "2 écoles au choix, sans accès aux Arcanes, à la Guérison ni à l'Alchimie. Pierres = 10 + 2 par niveau de sorts. Incompatible avec Clerc":
+    "2 gekozen scholen, zonder toegang tot Arcanen, Genezing of Alchemie. Stenen = 10 + 2 per spreukniveau. Onverenigbaar met Geestelijke",
   "Stabilisation + annulation d'empoisonnement ; bandage → +1 PV après 10 min":
     "Stabilisatie + heft vergiftiging op; verband → +1 LP na 10 minuten",
   "Fouille du donjon et des décombres (15 min, 2×/événement)":
