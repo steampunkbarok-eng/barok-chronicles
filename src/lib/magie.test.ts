@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { magieAChoisir,
-  ChoixMagie, compterSorts, coutSortsChoisis, ecoleChoisissable, ecolesRituels, ecolesSorts, nettoyerChoix,
+  ChoixMagie, compterSorts, coutSortsChoisis, ecoleChoisissable, ecoleRituelChoisissable, ecolesRituels, ecolesSorts, nettoyerChoix,
   rituelAjoutable, sortAjoutable, sortRetirable,
 } from "./magie";
 
@@ -29,8 +29,34 @@ describe("accès aux écoles", () => {
   it("donne les rituels d'Arcanes au Cérémonialiste, d'Alchimie à l'Initié, des deux écoles au Ritualiste", () => {
     expect(ecolesRituels(vide, ["Cérémonialiste"], "Humains")).toEqual(["arcanes"]);
     expect(ecolesRituels(vide, ["Initié"], "Humains")).toEqual(["alchimie"]);
-    expect(ecolesRituels({ ...vide, ecoles: ["necromancie", "chamanisme"] }, ["Ritualiste"], "Humains")).toEqual(["necromancie", "chamanisme"]);
-    expect(ecolesRituels({ ...vide, ecoles: ["necromancie", "chamanisme"] }, ["Tisseur"], "Humains")).toEqual([]);
+    expect(ecolesRituels({ ...vide, ecolesRit: ["necromancie", "chamanisme"] }, ["Ritualiste"], "Humains")).toEqual(["necromancie", "chamanisme"]);
+  });
+  it("sépare les écoles de sortilèges des écoles de rituels", () => {
+    const c: ChoixMagie = { ecoles: ["necromancie", "chamanisme"], ecolesRit: ["lyrisme", "maldou"], sorts: [], rituels: [] };
+    // Tisseur ou Clerc seul : aucun rituel, même dans ses écoles de sortilèges
+    expect(ecolesRituels(c, ["Tisseur"], "Humains")).toEqual([]);
+    expect(ecolesRituels({ ...vide, ecoles: ["arcanes", "chamanisme"], ecolesRit: ["chamanisme"] }, ["Clerc"], "Humains")).toEqual([]);
+    expect(nettoyerChoix({ ...c, rituels: ["necromancie-r1"] }, ["Tisseur"], "Humains")).toEqual({ ecoles: ["necromancie", "chamanisme"], ecolesRit: [], sorts: [], rituels: [] });
+    // Ritualiste seul : rituels de ses deux écoles, aucun sortilège
+    expect(ecolesSorts(c, ["Ritualiste"], "Humains")).toEqual([]);
+    expect(nettoyerChoix(c, ["Ritualiste"], "Humains").ecoles).toEqual([]);
+    // Tisseur et Ritualiste : deux choix indépendants, sans doublon
+    expect(ecolesSorts(c, ["Tisseur", "Ritualiste"], "Humains")).toEqual(["necromancie", "chamanisme"]);
+    expect(ecolesRituels(c, ["Tisseur", "Ritualiste"], "Humains")).toEqual(["lyrisme", "maldou"]);
+    expect(sortAjoutable("lyrisme-1-1", c, ["Tisseur", "Ritualiste"], "Humains").ok).toBe(false);
+    expect(rituelAjoutable("necromancie-r1", c, ["Tisseur", "Ritualiste"], "Humains").ok).toBe(false);
+    expect(rituelAjoutable("lyrisme-r1", c, ["Tisseur", "Ritualiste"], "Humains").ok).toBe(true);
+  });
+  it("ne laisse pas le Ritualiste choisir Arcanes, Alchimie ou Guérison en rituels", () => {
+    expect(ecoleRituelChoisissable("arcanes", "Humains").ok).toBe(false);
+    expect(ecoleRituelChoisissable("alchimie", "Humains").ok).toBe(false);
+    expect(ecoleRituelChoisissable("guerison", "Humains").ok).toBe(false);
+    expect(ecoleRituelChoisissable("chamanisme", "Humains").ok).toBe(true);
+    expect(ecolesRituels({ ...vide, ecolesRit: ["chamanisme", "lyrisme"] }, ["Ritualiste", "Cérémonialiste"], "Humains")).toEqual(["chamanisme", "lyrisme", "arcanes"]);
+  });
+  it("garde les rituels d'une fiche enregistrée avant la séparation", () => {
+    const ancienne: ChoixMagie = { ecoles: ["chamanisme", "lyrisme"], sorts: [], rituels: ["chamanisme-r1", "lyrisme-r1"] };
+    expect(nettoyerChoix(ancienne, ["Tisseur", "Ritualiste"], "Humains")).toEqual({ ...ancienne, ecolesRit: ["chamanisme", "lyrisme"] });
   });
   it("respecte les interdits d'espèce", () => {
     expect(ecoleChoisissable("mecanarcanum", ["Tisseur"], "Draconide").ok).toBe(false);
@@ -61,13 +87,13 @@ describe("sélection des sortilèges", () => {
   });
   it("retire les sorts quand la compétence ou l'école disparaît", () => {
     const c = { ecoles: ["necromancie"], sorts: ["necromancie-1-1"], rituels: ["necromancie-r1"] };
-    expect(nettoyerChoix(c, [], "Humains")).toEqual(vide);
+    expect(nettoyerChoix(c, [], "Humains")).toEqual({ ...vide, ecolesRit: [] });
   });
 });
 
 describe("rituels connus à la création", () => {
   it("limite à 3 rituels par école", () => {
-    const c: ChoixMagie = { ecoles: ["chamanisme", "lyrisme"], sorts: [], rituels: ["chamanisme-r1", "chamanisme-r2", "chamanisme-r3"] };
+    const c: ChoixMagie = { ecoles: [], ecolesRit: ["chamanisme", "lyrisme"], sorts: [], rituels: ["chamanisme-r1", "chamanisme-r2", "chamanisme-r3"] };
     expect(rituelAjoutable("chamanisme-r4", c, ["Ritualiste"], "Humains").ok).toBe(false);
     expect(rituelAjoutable("lyrisme-r1", c, ["Ritualiste"], "Humains").ok).toBe(true);
   });

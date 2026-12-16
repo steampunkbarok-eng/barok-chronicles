@@ -2,7 +2,7 @@ import { ORGA_CONTACT_LINE } from './sheetContact';
 import { translateGameData } from "@/i18n/gameData";
 import { getGlande, glandeTexte } from '@/data/glandesDraconiques';
 import { translateFactionText } from "@/i18n/factionTexts2027";
-import { ecoleDe, ecolesRituels, ecolesSorts, getEcole, getRituel, getSort } from "@/lib/magie";
+import { ecolesRituelsFiche as nettoyerEcolesFiche, ecoleDe, ecolesRituels, ecolesSorts, getEcole, getRituel, getSort } from "@/lib/magie";
 
 interface SheetCharacter {
   nom: string;
@@ -29,6 +29,7 @@ interface SheetCharacter {
   sorts?: { niv1: number; niv2: number; niv3: number; niv4: number };
   afficherSortilleges?: boolean;
   ecolesMagie?: string[];
+  ecolesRituelsMagie?: string[];
   sortsChoisis?: string[];
   rituelsChoisis?: string[];
 }
@@ -45,7 +46,7 @@ export function generateCharacterSheetHTML(
   const tephromancie = character.marqueIndividuelle === "Téphromancie";
 
   // Écoles choisies, sortilèges et rituels nommés (mêmes tableaux, mêmes lignes que la fiche à remplir)
-  const choixMagie = { ecoles: character.ecolesMagie || [], sorts: character.sortsChoisis || [], rituels: character.rituelsChoisis || [] };
+  const choixMagie = nettoyerEcolesFiche({ ecoles: character.ecolesMagie || [], ecolesRit: character.ecolesRituelsMagie || [], sorts: character.sortsChoisis || [], rituels: character.rituelsChoisis || [] });
   const court = (texte: string, max: number) => (texte.length > max ? `${texte.slice(0, max - 1).trimEnd()}…` : texte);
   const nomEcole = (id: string) => getEcole(id)?.nom[language] || '';
   const titreEcoles = (ids: string[]) =>
@@ -53,7 +54,7 @@ export function generateCharacterSheetHTML(
   const ecolesDesSorts = ecolesSorts(choixMagie, character.competences, character.espece);
   const ecolesDesRituels = ecolesRituels(choixMagie, character.competences, character.espece);
   const enTeteSorts = titreEcoles(ecolesDesSorts.length ? ecolesDesSorts : choixMagie.ecoles);
-  const enTeteRituels = titreEcoles(ecolesDesRituels.length ? ecolesDesRituels : choixMagie.ecoles);
+  const enTeteRituels = titreEcoles(ecolesDesRituels);
   const sortsParNiveau = [1, 2, 3, 4].map((niveau) =>
     choixMagie.sorts.map(getSort).filter((s) => s && s.niveau === niveau).map((s) => s!.nom[language]));
   const celluleVide = '<td style="min-height: 1.5cm; padding: 0.2cm;"></td>';

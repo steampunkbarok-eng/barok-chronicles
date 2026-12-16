@@ -32,6 +32,7 @@ interface CharacterSheetProps {
     sorts?: { niv1: number; niv2: number; niv3: number; niv4: number };
     afficherSortilleges?: boolean;
     ecolesMagie?: string[];
+    ecolesRituelsMagie?: string[];
     sortsChoisis?: string[];
     rituelsChoisis?: string[];
     glandeDraconique?: string;

@@ -31,7 +31,7 @@ import { generateCharacterSheetHTML } from "@/utils/characterSheetHTML";
 import { SpeciesSelector } from "@/components/SpeciesSelector";
 import { MagieSelector, LienReglesDrive } from "@/components/MagieSelector";
 import {
-  ChoixMagie, magieAChoisir, compterSorts, coutSortsChoisis, ecoleDe, ecolesPratiquees, getEcole, getRituel, getSort,
+  ChoixMagie, magieAChoisir, compterSorts, coutSortsChoisis, ecoleDe, ecolesPratiquees, ecolesRituels, ecolesSorts, ecolesRituelsFiche, getEcole, getRituel, getSort,
   memeChoix, nettoyerChoix, rituelAjoutable, sortAjoutable, sortRetirable,
 } from "@/lib/magie";
 
@@ -54,6 +54,7 @@ interface Personnage {
   competences: { nom: string; cout: number; gratuite?: boolean }[];
   sorts: { niv1: number; niv2: number; niv3: number; niv4: number };
   ecolesMagie?: string[];
+  ecolesRituelsMagie?: string[];
   sortsChoisis?: string[];
   rituelsChoisis?: string[];
   pierresDeVie: number;
@@ -142,6 +143,7 @@ const Personnages = () => {
     competences: [],
     sorts: { niv1: 0, niv2: 0, niv3: 0, niv4: 0 },
       ecolesMagie: [],
+      ecolesRituelsMagie: [],
       sortsChoisis: [],
       rituelsChoisis: [],
     pierresDeVie: 0,
@@ -414,7 +416,7 @@ const Personnages = () => {
         genererRecapitulatif();
       }
     }
-  }, [formData.espece, formData.competences, formData.nbEvenements, formData.glandeDraconique, formData.marqueIndividuelle, formData.sorts, formData.ecolesMagie, formData.sortsChoisis, formData.rituelsChoisis, formData.pierresDeVie, language]);
+  }, [formData.espece, formData.competences, formData.nbEvenements, formData.glandeDraconique, formData.marqueIndividuelle, formData.sorts, formData.ecolesMagie, formData.ecolesRituelsMagie, formData.sortsChoisis, formData.rituelsChoisis, formData.pierresDeVie, language]);
 
   const getInterditsFromFaction = (): string[] => {
     const faction = factions.find(f => f.nom === formData.faction);
@@ -550,7 +552,11 @@ const Personnages = () => {
     const ecolesRecap = ecolesPratiquees(choixMagie, nomsCompetences, formData.espece);
     if (ecolesRecap.length > 0) {
       recap.push('');
-      recap.push(`🔮 ${L("Écoles de magie", "Schools of magic", "Magiescholen")}: ${ecolesRecap.map((id) => getEcole(id)?.nom[language]).join(' · ')}`);
+      const nomsEcoles = (ids: string[]) => ids.map((id) => getEcole(id)?.nom[language]).join(' · ');
+      const recapSorts = ecolesSorts(choixMagie, nomsCompetences, formData.espece);
+      const recapRituels = ecolesRituels(choixMagie, nomsCompetences, formData.espece);
+      if (recapSorts.length > 0) recap.push(`🔮 ${L("Écoles de sortilèges", "Spell schools", "Spreukenscholen")}: ${nomsEcoles(recapSorts)}`);
+      if (recapRituels.length > 0) recap.push(`📿 ${L("Écoles de rituels", "Ritual schools", "Rituelenscholen")}: ${nomsEcoles(recapRituels)}`);
       choixMagie.sorts.forEach((id) => {
         const sort = getSort(id);
         if (sort) recap.push(`   • ${sort.nom[language]} (${getEcole(ecoleDe(id))?.nom[language]}, ${t('summary.level')} ${sort.niveau} = ${sort.niveau} ${t('selection.pts')})`);
@@ -679,6 +685,7 @@ const Personnages = () => {
       niveauxSortsGratuitsUtilises: 0,
       sorts: { niv1: 0, niv2: 0, niv3: 0, niv4: 0 },
       ecolesMagie: [],
+      ecolesRituelsMagie: [],
       sortsChoisis: [],
       rituelsChoisis: [],
       pierresDeVie: pierres,
@@ -874,11 +881,12 @@ const Personnages = () => {
 
   /* ───────── Écoles, sortilèges et rituels ───────── */
   const nomsCompetences = formData.competences.map((c) => c.nom);
-  const choixMagie: ChoixMagie = {
+  const choixMagie: ChoixMagie = ecolesRituelsFiche({
     ecoles: formData.ecolesMagie || [],
+    ecolesRit: formData.ecolesRituelsMagie || [],
     sorts: formData.sortsChoisis || [],
     rituels: formData.rituelsChoisis || [],
-  };
+  });
   const sortsSansNom = choixMagie.sorts.length === 0
     ? formData.sorts.niv1 + formData.sorts.niv2 + formData.sorts.niv3 + formData.sorts.niv4
     : 0;
@@ -887,7 +895,7 @@ const Personnages = () => {
 
   /** Enregistre la sélection ; recalcule coût, niveaux gratuits et Pierres de Vie quand les sorts changent. */
   const appliquerChoixMagie = (choix: ChoixMagie): boolean => {
-    const maj = { ecolesMagie: choix.ecoles, sortsChoisis: choix.sorts, rituelsChoisis: choix.rituels };
+    const maj = { ecolesMagie: choix.ecoles, ecolesRituelsMagie: choix.ecolesRit || [], sortsChoisis: choix.sorts, rituelsChoisis: choix.rituels };
     if (choix.sorts.join() === choixMagie.sorts.join()) {
       setFormData({ ...formData, ...maj });
       return true;
@@ -924,6 +932,19 @@ const Personnages = () => {
     if (ecoleId) ecoles[index] = ecoleId;
     else ecoles.splice(index, 1);
     appliquerChoixMagie(nettoyerChoix({ ...choixMagie, ecoles: ecoles.filter(Boolean) }, nomsCompetences, formData.espece));
+  };
+
+  const changerEcoleRituel = (index: number, ecoleId: string) => {
+    const ecolesRit = [...(choixMagie.ecolesRit || [])];
+    if (ecoleId) ecolesRit[index] = ecoleId;
+    else ecolesRit.splice(index, 1);
+    // Les rituels d'une école de rituels retirée partent avec elle ; les sortilèges ne sont pas touchés.
+    const gardees = ecolesRit.filter(Boolean);
+    appliquerChoixMagie(nettoyerChoix({
+      ...choixMagie,
+      ecolesRit: gardees,
+      rituels: choixMagie.rituels.filter((id) => gardees.includes(ecoleDe(id)) || ["arcanes", "alchimie"].includes(ecoleDe(id))),
+    }, nomsCompetences, formData.espece));
   };
 
   const basculerSort = (sortId: string) => {
@@ -1083,6 +1104,7 @@ const Personnages = () => {
       glandeDraconique: nouveauPersonnage.glandeDraconique || undefined,
       sorts: nouveauPersonnage.sorts,
       ecolesMagie: nouveauPersonnage.ecolesMagie,
+      ecolesRituelsMagie: nouveauPersonnage.ecolesRituelsMagie,
       sortsChoisis: nouveauPersonnage.sortsChoisis,
       rituelsChoisis: nouveauPersonnage.rituelsChoisis,
       afficherSortilleges: nouveauPersonnage.afficherSortilleges,
@@ -1114,6 +1136,7 @@ const Personnages = () => {
       competences: [],
       sorts: { niv1: 0, niv2: 0, niv3: 0, niv4: 0 },
       ecolesMagie: [],
+      ecolesRituelsMagie: [],
       sortsChoisis: [],
       rituelsChoisis: [],
       pierresDeVie: 0,
@@ -1864,6 +1887,7 @@ const Personnages = () => {
                   niveauxGratuitsRestants={niveauxSortsGratuitsRestants}
                   niveauxGratuitsDisponibles={niveauxSortsGratuitsDisponibles}
                   onEcole={changerEcoleMagie}
+                  onEcoleRituel={changerEcoleRituel}
                   onSort={basculerSort}
                   onRituel={basculerRituel}
                 />
@@ -2034,6 +2058,7 @@ const Personnages = () => {
                           glandeDraconique: perso.glandeDraconique || undefined,
                           sorts: perso.sorts,
                           ecolesMagie: perso.ecolesMagie,
+                          ecolesRituelsMagie: perso.ecolesRituelsMagie,
                           sortsChoisis: perso.sortsChoisis,
                           rituelsChoisis: perso.rituelsChoisis,
                           afficherSortilleges: perso.afficherSortilleges || false

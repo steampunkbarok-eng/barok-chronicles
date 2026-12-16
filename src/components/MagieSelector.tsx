@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BookOpen, ExternalLink } from "lucide-react";
 import { ECOLES_MAGIE } from "@/data/magieData";
 import {
-  ChoixMagie, RITUELS_PAR_ECOLE, LIEN_REGLES_DRIVE, accesMagie, avertissementEcole, ecoleChoisissable, ecoleDe,
+  ChoixMagie, RITUELS_PAR_ECOLE, LIEN_REGLES_DRIVE, accesMagie, avertissementEcole, ecoleChoisissable, ecoleRituelChoisissable, ecoleDe,
   ecolesRituels, ecolesSorts, getEcole, niveauMaxEcole, rituelAjoutable, sortAjoutable, sortRetirable,
 } from "@/lib/magie";
 
@@ -21,6 +21,7 @@ interface Props {
   niveauxGratuitsRestants: number;
   niveauxGratuitsDisponibles: number;
   onEcole: (index: number, ecoleId: string) => void;
+  onEcoleRituel: (index: number, ecoleId: string) => void;
   onSort: (sortId: string) => void;
   onRituel: (rituelId: string) => void;
 }
@@ -37,11 +38,13 @@ export const LienReglesDrive = ({ language, className = "" }: { language: Lang; 
 );
 
 export const MagieSelector = ({
-  language, competences, espece, choix, coutSorts, sortsSansNom, niveauxGratuitsRestants, niveauxGratuitsDisponibles, onEcole, onSort, onRituel,
+  language, competences, espece, choix, coutSorts, sortsSansNom, niveauxGratuitsRestants, niveauxGratuitsDisponibles, onEcole, onEcoleRituel, onSort, onRituel,
 }: Props) => {
   const L = (fr: string, en: string, nl: string) => ({ fr, en, nl }[language]);
   const acces = accesMagie(competences, espece);
-  const aMagie = acces.choisitEcoles || acces.guerisseur || acces.initie || acces.ceremonialiste;
+  const ecolesRit = choix.ecolesRit || [];
+  const opposeesRit = ecolesRit.length === 2 && getEcole(ecolesRit[0])?.opposition.includes(ecolesRit[1]);
+  const aMagie = acces.choisitEcoles || acces.choisitEcolesRituels || acces.guerisseur || acces.initie || acces.ceremonialiste;
   const eSorts = ecolesSorts(choix, competences, espece);
   const eRituels = ecolesRituels(choix, competences, espece);
   const opposees = choix.ecoles.length === 2 && getEcole(choix.ecoles[0])?.opposition.includes(choix.ecoles[1]);
@@ -99,13 +102,23 @@ export const MagieSelector = ({
         )}
 
         {acces.choisitEcoles && (
-          <div className="space-y-2">
+          <div className="space-y-2" data-testid="ecoles-sorts">
+            <div>
+              <h4 className="font-semibold">{L("Écoles de sortilèges", "Spell schools", "Spreukenscholen")}</h4>
+              <p className="text-xs text-muted-foreground">
+                {L(
+                  "Tisseur ou Clerc : ces deux écoles ouvrent uniquement des sortilèges. Les rituels sont une pratique distincte, ouverte par Ritualiste ou Cérémonialiste.",
+                  "Weaver or Cleric: these two schools only open spells. Rituals are a separate practice, opened by Ritualist or Ceremonialist.",
+                  "Spreukwever of Clericus: deze twee scholen openen alleen spreuken. Rituelen zijn een aparte praktijk, geopend door Ritualist of Ceremoniemeester.",
+                )}
+              </p>
+            </div>
             <div className="grid md:grid-cols-2 gap-4">
               {[0, 1].map((index) => {
                 const verrouillee = index === 0 && !!acces.ecoleImposee;
                 return (
                   <div key={index} className="space-y-2">
-                    <Label>{L("École", "School", "School")} {index + 1}{verrouillee ? ` (${L("imposée", "imposed", "opgelegd")})` : ""}</Label>
+                    <Label>{L("École de sortilèges", "Spell school", "Spreukenschool")} {index + 1}{verrouillee ? ` (${L("imposée", "imposed", "opgelegd")})` : ""}</Label>
                     <Select value={choix.ecoles[index] || AUCUNE} disabled={verrouillee} onValueChange={(v) => onEcole(index, v === AUCUNE ? "" : v)}>
                       <SelectTrigger data-testid={`ecole-${index + 1}`}><SelectValue /></SelectTrigger>
                       <SelectContent className="max-h-[400px]">
@@ -137,6 +150,53 @@ export const MagieSelector = ({
             )}
             {espece === "Korrigans" && acces.tisseur && (
               <p className="text-xs text-muted-foreground">{L("Korrigans : Lyrisme sur 4 niveaux, deuxième école limitée au niveau 2.", "Korrigans: Lyricism on 4 levels, second school limited to level 2.", "Korrigans: Lyriek op 4 niveaus, tweede school beperkt tot niveau 2.")}</p>
+            )}
+          </div>
+        )}
+
+        {acces.choisitEcolesRituels && (
+          <div className="space-y-2" data-testid="ecoles-rituels">
+            <div>
+              <h4 className="font-semibold">{L("Écoles de rituels", "Ritual schools", "Rituelenscholen")}</h4>
+              <p className="text-xs text-muted-foreground">
+                {L(
+                  "Ritualiste : choisissez librement deux écoles de rituels, indépendantes de vos écoles de sortilèges (elles peuvent être les mêmes ou d'autres).",
+                  "Ritualist: freely choose two ritual schools, independent of your spell schools (they may be the same or different).",
+                  "Ritualist: kies vrij twee rituelenscholen, los van je spreukenscholen (ze mogen dezelfde of andere zijn).",
+                )}
+              </p>
+            </div>
+            <div className="grid md:grid-cols-2 gap-4">
+              {[0, 1].map((index) => (
+                <div key={index} className="space-y-2">
+                  <Label>{L("École de rituels", "Ritual school", "Rituelenschool")} {index + 1}</Label>
+                  <Select value={ecolesRit[index] || AUCUNE} onValueChange={(v) => onEcoleRituel(index, v === AUCUNE ? "" : v)}>
+                    <SelectTrigger data-testid={`ecole-rituel-${index + 1}`}><SelectValue /></SelectTrigger>
+                    <SelectContent className="max-h-[400px]">
+                      <SelectItem value={AUCUNE}>{L("— Aucune —", "— None —", "— Geen —")}</SelectItem>
+                      {ECOLES_MAGIE.map((e) => {
+                        const v = ecoleRituelChoisissable(e.id, espece);
+                        const prise = ecolesRit.includes(e.id) && ecolesRit[index] !== e.id;
+                        const note = v.raison?.[language] || avertissementEcole(e.id)?.[language];
+                        return (
+                          <SelectItem key={e.id} value={e.id} disabled={!v.ok || prise}>
+                            {e.titre[language]}{note ? ` — ${note}` : ""}
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ))}
+            </div>
+            {opposeesRit && (
+              <p className="text-xs text-destructive">
+                {L(
+                  "Ces deux écoles sont opposées : en jeu, apprendre de nouveaux rituels d'une école opposée prend deux fois plus de temps.",
+                  "These two schools are opposed: in play, learning new rituals of an opposed school takes twice as long.",
+                  "Deze twee scholen zijn tegengesteld: in het spel duurt het leren van nieuwe rituelen van een tegengestelde school dubbel zo lang.",
+                )}
+              </p>
             )}
           </div>
         )}

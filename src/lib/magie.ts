@@ -4,7 +4,8 @@ import { ECOLES_MAGIE, EcoleMagie, SortMagie, RituelMagie, Tri } from "@/data/ma
 import { especes } from "@/data/especes";
 
 export interface ChoixMagie {
-  ecoles: string[]; // les deux écoles choisies (ids)
+  ecoles: string[]; // les deux écoles de sortilèges (Tisseur / Clerc)
+  ecolesRit?: string[]; // les deux écoles de rituels (Ritualiste), choisies séparément
   sorts: string[]; // ids des sortilèges choisis
   rituels: string[]; // ids des rituels choisis
 }
@@ -35,8 +36,10 @@ export const ecolesInterditesEspece = (espece: string): string[] => {
 
 export interface AccesMagie {
   tisseur: boolean; clerc: boolean; guerisseur: boolean; initie: boolean; ritualiste: boolean; ceremonialiste: boolean;
-  /** Le personnage choisit-il deux écoles ? */
+  /** Le personnage choisit-il deux écoles de sortilèges ? (Tisseur, Clerc) */
   choisitEcoles: boolean;
+  /** Le personnage choisit-il deux écoles de rituels ? (Ritualiste) — pratique distincte des sortilèges */
+  choisitEcolesRituels: boolean;
   /** École imposée comme première école (Clerc : Arcanes ; Elvendornen : Ténèbres ; Korrigans : Lyrisme). */
   ecoleImposee?: string;
 }
@@ -50,11 +53,11 @@ export const accesMagie = (competences: string[], espece: string): AccesMagie =>
   else if (tisseur && espece === "Korrigans") ecoleImposee = "lyrisme";
   return {
     tisseur, clerc, ritualiste, guerisseur: a("Guérisseur"), initie: a("Initié"), ceremonialiste: a("Cérémonialiste"),
-    choisitEcoles: tisseur || clerc || ritualiste, ecoleImposee,
+    choisitEcoles: tisseur || clerc, choisitEcolesRituels: ritualiste, ecoleImposee,
   };
 };
 
-/** Une école peut-elle être prise comme l'une des deux écoles choisies ? */
+/** Une école peut-elle être prise comme l'une des deux écoles de sortilèges ? */
 export const ecoleChoisissable = (ecoleId: string, competences: string[], espece: string): VerdictMagie => {
   const acces = accesMagie(competences, espece);
   if (ecolesInterditesEspece(espece).includes(ecoleId)) {
@@ -68,6 +71,26 @@ export const ecoleChoisissable = (ecoleId: string, competences: string[], espece
   }
   if (ecoleId === "guerison" && !acces.clerc) {
     return { ok: false, raison: { fr: "Réservée aux Clercs et aux Guérisseurs", en: "Reserved for Clerics and Healers", nl: "Voorbehouden aan Clerici en Genezers" } };
+  }
+  return { ok: true };
+};
+
+/** Écoles de rituels que le Ritualiste ne choisit pas : elles viennent d'une autre compétence. */
+const RITUELS_AUTOMATIQUES = ["arcanes", "alchimie"];
+
+/** Une école peut-elle être prise comme l'une des deux écoles de rituels du Ritualiste ? */
+export const ecoleRituelChoisissable = (ecoleId: string, espece: string): VerdictMagie => {
+  if (ecolesInterditesEspece(espece).includes(ecoleId)) {
+    return { ok: false, raison: { fr: "Interdite à votre espèce", en: "Forbidden to your species", nl: "Verboden voor je soort" } };
+  }
+  if (ecoleId === "arcanes") {
+    return { ok: false, raison: { fr: "Rituels réservés aux Cérémonialistes (accès automatique)", en: "Rituals reserved for Ceremonialists (automatic access)", nl: "Rituelen voorbehouden aan Ceremoniemeesters (automatische toegang)" } };
+  }
+  if (ecoleId === "alchimie") {
+    return { ok: false, raison: { fr: "Réservée aux Initiés (accès automatique)", en: "Reserved for Initiates (automatic access)", nl: "Voorbehouden aan Ingewijden (automatische toegang)" } };
+  }
+  if ((getEcole(ecoleId)?.rituels.length || 0) === 0) {
+    return { ok: false, raison: { fr: "Aucun rituel dans cette école", en: "No rituals in this school", nl: "Geen rituelen in deze school" } };
   }
   return { ok: true };
 };
@@ -89,7 +112,7 @@ export const ecolesRituels = (choix: ChoixMagie, competences: string[], espece: 
   const acces = accesMagie(competences, espece);
   const interdites = ecolesInterditesEspece(espece);
   const ids = [
-    ...(acces.ritualiste ? choix.ecoles.filter((e) => !["arcanes", "alchimie", "guerison"].includes(e)) : []),
+    ...(acces.ritualiste ? (choix.ecolesRit || []).filter((e) => !RITUELS_AUTOMATIQUES.includes(e)) : []),
     ...(acces.ceremonialiste ? ["arcanes"] : []),
     ...(acces.initie ? ["alchimie"] : []),
   ];
@@ -164,7 +187,14 @@ export const nettoyerChoix = (choix: ChoixMagie, competences: string[], espece: 
   let ecoles = acces.choisitEcoles ? choix.ecoles.filter((e) => ecoleChoisissable(e, competences, espece).ok) : [];
   if (acces.ecoleImposee && acces.choisitEcoles) ecoles = [acces.ecoleImposee, ...ecoles.filter((e) => e !== acces.ecoleImposee)];
   ecoles = Array.from(new Set(ecoles)).slice(0, 2);
-  const base: ChoixMagie = { ecoles, sorts: [], rituels: [] };
+  // Écoles de rituels : choix propre au Ritualiste. Une fiche enregistrée avant la séparation
+  // garde les écoles de ses rituels déjà choisis.
+  let ecolesRit = choix.ecolesRit || [];
+  if (ecolesRit.length === 0) ecolesRit = choix.rituels.map(ecoleDe);
+  ecolesRit = acces.choisitEcolesRituels
+    ? Array.from(new Set(ecolesRit)).filter((e) => ecoleRituelChoisissable(e, espece).ok).slice(0, 2)
+    : [];
+  const base: ChoixMagie = { ecoles, ecolesRit, sorts: [], rituels: [] };
   const es = ecolesSorts(base, competences, espece);
   let sorts = choix.sorts.filter((id) => getSort(id) && es.includes(ecoleDe(id)) && getSort(id)!.niveau <= niveauMaxEcole(ecoleDe(id), espece));
   // Paliers : un sort de niveau N exige un sort de niveau N-1 de la même école
@@ -179,11 +209,11 @@ export const nettoyerChoix = (choix: ChoixMagie, competences: string[], espece: 
   }
   const er = ecolesRituels(base, competences, espece);
   const rituels = choix.rituels.filter((id) => getRituel(id) && er.includes(ecoleDe(id)));
-  return { ecoles, sorts, rituels };
+  return { ecoles, ecolesRit, sorts, rituels };
 };
 
 export const memeChoix = (a: ChoixMagie, b: ChoixMagie) =>
-  a.ecoles.join() === b.ecoles.join() && a.sorts.join() === b.sorts.join() && a.rituels.join() === b.rituels.join();
+  a.ecoles.join() === b.ecoles.join() && (a.ecolesRit || []).join() === (b.ecolesRit || []).join() && a.sorts.join() === b.sorts.join() && a.rituels.join() === b.rituels.join();
 
 /** Écoles proscrites ou tolérées : simple avertissement, le choix reste possible. */
 export const avertissementEcole = (ecoleId: string): Tri | undefined => ({
@@ -194,7 +224,7 @@ export const avertissementEcole = (ecoleId: string): Tri | undefined => ({
 
 /** Noms courts de toutes les écoles pratiquées (pour les titres de la fiche). */
 export const ecolesPratiquees = (choix: ChoixMagie, competences: string[], espece: string): string[] =>
-  Array.from(new Set([...choix.ecoles, ...ecolesSorts(choix, competences, espece), ...ecolesRituels(choix, competences, espece)]));
+  Array.from(new Set([...choix.ecoles, ...(choix.ecolesRit || []), ...ecolesSorts(choix, competences, espece), ...ecolesRituels(choix, competences, espece)]));
 
 /**
  * Une fiche déjà enregistrée doit-elle encore choisir ses sortilèges et rituels ?
@@ -208,3 +238,10 @@ export const magieAChoisir = (data: { competences?: { nom: string }[]; sortsChoi
 
 export const aCompetenceMagique = (data: { competences?: { nom: string }[] } | null | undefined): boolean =>
   (data?.competences || []).some((c) => COMPETENCES_MAGIQUES.includes(c?.nom));
+
+/**
+ * Fiche enregistrée avant la séparation sortilèges / rituels : sans écoles de rituels,
+ * on reprend celles des rituels déjà choisis pour que la fiche reste complète.
+ */
+export const ecolesRituelsFiche = (choix: ChoixMagie): ChoixMagie =>
+  (choix.ecolesRit || []).length > 0 ? choix : { ...choix, ecolesRit: Array.from(new Set(choix.rituels.map(ecoleDe))).filter((e) => !RITUELS_AUTOMATIQUES.includes(e)).slice(0, 2) };
