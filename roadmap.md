@@ -64,3 +64,4 @@
 - [x] « Regard Jaune » et « Nom Jaune » renommés en « Safran » (réponse de l'Orga)
 - [ ] Relecture par l'Orga des notes EN/NL des sorts de l'annexe — attend son retour
 - [x] Vérifications : droits par rôle, calculs, PDF
+- [x] Ajouter au guide une rubrique FR/EN/NL réservée à l'Organisation et aux Orgas suppléants sur les fiches spéciales
