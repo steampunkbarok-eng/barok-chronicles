@@ -20,9 +20,13 @@ async def main():
     const c={nom:'Test PDF '+lang, prenom:'Contrôle Orga', faction:'Test Orga 2026-2027', espece:'Draconide', competences:['Initié','Tisseur','Ritualiste','Clerc','Guérisseur','Mystique','Forgeron','Armurier','Endurance','Bretteur','Alphabétisation commune','Alphabétisation avancée'],pvTotal:3,paTotal:2,scoreBagarre:4,email:'steampunk.barok@gmail.com',pierresDeVie:24,abime:10,sorts:{niv1:2,niv2:2,niv3:1,niv4:1},glandeDraconique:'Mauve',marqueIndividuelle:'Semence du Dragon', origines:['Bande organisée','Bourgeois'], ecolesMagie:['arcanes','chamanisme'], ecolesRituelsMagie:['chamanisme'], sortsChoisis:['arcanes-1-1','arcanes-2-1','chamanisme-1-1','chamanisme-2-1','chamanisme-3-1','chamanisme-4-1','alchimie-1-1','guerison-1-1'], rituelsChoisis:['chamanisme-r1','chamanisme-r2','chamanisme-r3','alchimie-r1','alchimie-r2','alchimie-r5']};
     const f={nom:'Test PDF '+lang,propriete:'Fief de test',batiment:{type:'Bâtiment',nom:'Distillerie des Mille Saveurs',avantages:'3 Oliga sabré + 3 Alcool pur + 1 Tonnelet'},origines:['Bande organisée','Bourgeois'],marqueCollective:'Marque secrète',marqueCollectiveDetail:'Contacter Orga',descriptionCourte:'Test de génération',background:'Test de la fiche de faction complète.',contactEmail:'steampunk.barok@gmail.com',dateCreation:'27/11/2026'};
     const characterHTML=generateCharacterSheetHTML(c,lang,t),factionHTML=generateFactionSheetHTML(f,lang),blankHTML=generateBlankCharacterSheetHTML(lang,t),orgaHTML=generateOrgaBlankSheetHTML(lang,t);
-    return {orgaHTML,orgaPDF:await generateCharacterSheetPdfBase64(orgaHTML),characterHTML,factionHTML,blankHTML,blankPDF:await generateCharacterSheetPdfBase64(blankHTML),characterPDF:await generateCharacterSheetPdfBase64(characterHTML),factionPDF:await generateCharacterSheetPdfBase64(factionHTML)};
+    const fsp=await import('/src/lib/ficheSpeciale.ts');
+    const espece={id:'x',nom:'Goule des brumes',nom_en:'Mist ghoul',nom_nl:'Mistghoul',competences_gratuites:[fsp.idOrga('morsure'),'Endurance accrue'],competences_interdites:['Clerc'],attaques:{annonces:['toxic'],ecoles:[],sorts:[],texte:''},resistances:{annonces:['fear','sleep'],ecoles:['necromancie'],sorts:[],texte:''},sensibilites:{annonces:['holy'],ecoles:['arcanes'],sorts:[],texte:'feu'},pv_par_localisation:3,pa_naturelle:1};
+    const fiche=fsp.appliquerEspece({...fsp.ficheVide(lang),typeFiche:'monstre',nomTI:'Test PDF '+lang,nomTO:'Contrôle Orga',competences:['Tisseur',fsp.idOrga('sang-froid'),fsp.idOrga('devoreur')],ecolesMagie:['necromancie','tenebres'],ecolesRituelsMagie:['necromancie'],sortsChoisis:['necromancie-1-1','necromancie-2-1'],rituelsChoisis:['necromancie-r1'],manuel:{go:25,obsidiennes:4},notes:'Garde le pont.'},{especeSpeciale:espece});
+    const specialHTML=generateCharacterSheetHTML(fsp.versFicheImprimable(fiche,'steampunk.barok@gmail.com'),lang,fsp.traducteur(lang));
+    return {specialHTML,specialPDF:await generateCharacterSheetPdfBase64(specialHTML),orgaHTML,orgaPDF:await generateCharacterSheetPdfBase64(orgaHTML),characterHTML,factionHTML,blankHTML,blankPDF:await generateCharacterSheetPdfBase64(blankHTML),characterPDF:await generateCharacterSheetPdfBase64(characterHTML),factionPDF:await generateCharacterSheetPdfBase64(factionHTML)};
    }""",lang)
-   for kind in ['character','faction','blank','orga']:
+   for kind in ['character','faction','blank','orga','special']:
     (OUT/f'{kind}_{lang}.pdf').write_bytes(base64.b64decode(result[kind+'PDF']))
     (OUT/f'{kind}_{lang}.html').write_text(result[kind+'HTML'])
     await page.set_content(result[kind+'HTML'])
@@ -44,6 +48,11 @@ async def main():
      page1 = printed.pages[0].extract_text() or ''
      for word in {'fr':['Arcanes','Chamanisme','Alchimie','Gri-gri','Barrière fantôme'],'en':['Arcana','Shamanism','Alchemy','Gris-gris','Phantom barrier'],'nl':['Arcanen','Sjamanisme','Alchemie','Gri-gri','Spookbarrière']}[lang]:
       assert word in page1, (lang, 'missing magic selection on sheet', word)
+    if kind == 'special':
+     page1 = printed.pages[0].extract_text() or ''
+     for word in {'fr':['Monstre','Goule des brumes','Morsure','Sang-froid','Dévoreur','Nécromancie','Sensibilités','holy','Arcanes'],'en':['Monster','Mist ghoul','Bite','Composure','Devourer','Necromancy','Sensitivities','holy','Arcana'],'nl':['Monster','Mistghoul','Beet','Koelbloedigheid','Verslinder','Necromantie','Gevoeligheden','holy','Arcanen']}[lang]:
+      assert word in page1, (lang, 'missing data on special sheet', word)
+     assert 'Garde le pont.' in (printed.pages[1].extract_text() or ''), (lang, 'missing scenario notes')
     if kind not in ('blank','orga'):
      assert 'Test PDF '+lang in (printed.pages[0].extract_text() or ''), (lang,kind,'missing character/faction data')
     print(lang, kind, 'populated PDF and A4 print: PASS')

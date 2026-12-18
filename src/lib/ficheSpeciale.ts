@@ -13,8 +13,8 @@ export type TypeFiche = "pj" | "ppj" | "pnj" | "monstre";
 export type StatutFiche = "brouillon" | "prete" | "archivee";
 
 export const TYPES_FICHE: Record<TypeFiche, Tri> = {
-  pj: { fr: "PJ", en: "PC", nl: "SP" },
-  ppj: { fr: "PPJ", en: "PPC", nl: "PSP" },
+  pj: { fr: "PJ", en: "PC", nl: "PJ" },
+  ppj: { fr: "PPJ", en: "PPC", nl: "PPJ" },
   pnj: { fr: "PNJ", en: "NPC", nl: "NPC" },
   monstre: { fr: "Monstre", en: "Monster", nl: "Monster" },
 };

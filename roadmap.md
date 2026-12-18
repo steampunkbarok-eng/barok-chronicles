@@ -49,3 +49,14 @@
 - [x] Espace Organisation en EN/NL
 - [x] Sécurité : linter + scan, corrections sans bloquer l'administration
 - [x] Testing complet pas à pas
+
+## Simulateur de fiches spéciales (Organisation)
+- [x] Tableau de propositions de traduction de l'annexe (écoles interdites) remis pour validation
+- [x] Catalogue trilingue des compétences PNJ/Orga
+- [x] Rangement des fiches spéciales et bibliothèque d'espèces, réservés à l'Organisation
+- [x] Statut « Orga suppléant » : écran et vérification
+- [x] Simulateur (éditeur), espace de rangement, fiche imprimée FR/EN/NL
+- [x] Confronter les propositions de traduction aux lexiques FR/NL/EN reçus et corriger le tableau
+- [ ] Intégrer les six écoles de l'annexe — attend la validation des traductions par l'Orga
+- [ ] Récapitulatif des choix linguistiques — après validation
+- [x] Vérifications : droits par rôle, calculs, PDF

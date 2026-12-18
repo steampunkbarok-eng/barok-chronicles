@@ -1040,7 +1040,7 @@ export const COMPETENCES_ORGA: CompetenceOrga[] = [
   "mention": {
    "fr": "Rebouteux ; cette compétence coûte 3 PX aux PJ",
    "en": "Bonesetter; this skill costs PCs 3 XP",
-   "nl": "Kraker; deze vaardigheid kost SP's 3 XP"
+   "nl": "Kraker; deze vaardigheid kost PJ's 3 XP"
   },
   "effet": {
    "fr": "Soigne la psyché des Marionnettes : +2 AFF tous les quarts d’heure, en buvant du thé, en jouant à la dinette, en chantant une berceuse et en flattant l’ego de la Marionnette affectée. Une fois par jour et par Marionnette, la séance peut s’achever par un rembourrage : +1 PV temporaire sur une localisation au choix, jusqu’à la fin de la journée. Ce PV ne se répare pas : une fois perdu, il est perdu. La Broderie ne rend aucun PV normal : la réparation reste l’affaire des artisan-es de la matière et de l’Armurier-ère.",

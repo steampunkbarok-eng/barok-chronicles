@@ -147,6 +147,41 @@ serve(async (req) => {
     await orga.from("personnages").delete().eq("id", p.id);
     add("organisation", "Supprimer définitivement une fiche", true, !(await row(p.id)));
 
+    // Fiches spéciales et espèces de l'Organisation (simulateur PJ / PPJ / PNJ / Monstres)
+    const nomSpecial = `__TEST_PERM_SPECIALE_${tag}`;
+    const { data: fsOrga } = await admin.from("fiches_speciales").insert({ nom: nomSpecial, cree_par: u.user.id, data: {} }).select().single();
+    const { data: espOrga } = await admin.from("especes_speciales").insert({ nom: nomSpecial, cree_par: u.user.id }).select().single();
+    const fs = async (id: string) => (await admin.from("fiches_speciales").select("*").eq("id", id).maybeSingle()).data;
+    for (const [nom, c] of [["visiteur", visiteur], ["joueur", joueur], ["gestionnaire", gest]] as [string, SupabaseClient][]) {
+      add(nom, "Consulter les fiches spéciales", false, await canRead(c, "fiches_speciales", fsOrga!.id));
+      add(nom, "Consulter les espèces de l'Organisation", false, await canRead(c, "especes_speciales", espOrga!.id));
+      await c.from("fiches_speciales").insert({ nom: `${nomSpecial}_${nom}`, data: {} });
+      add(nom, "Créer une fiche spéciale", false,
+        ((await admin.from("fiches_speciales").select("id").eq("nom", `${nomSpecial}_${nom}`)).data || []).length > 0);
+    }
+    add("orga suppléant", "Consulter les fiches spéciales", true, await canRead(orga, "fiches_speciales", fsOrga!.id));
+    add("orga suppléant", "Consulter les espèces de l'Organisation", true, await canRead(orga, "especes_speciales", espOrga!.id));
+    const { data: fsSup } = await orga.from("fiches_speciales").insert({ nom: `${nomSpecial}_suppleant`, data: {} }).select().single();
+    add("orga suppléant", "Créer une fiche spéciale", true, !!fsSup?.id);
+    if (fsSup?.id) {
+      await orga.from("fiches_speciales").update({ statut: "prete" }).eq("id", fsSup.id);
+      add("orga suppléant", "Changer le statut de sa fiche spéciale", true, (await fs(fsSup.id))?.statut === "prete");
+    }
+    await orga.from("fiches_speciales").update({ statut: "archivee" }).eq("id", fsOrga!.id);
+    add("orga suppléant", "Changer le statut de la fiche spéciale d'un autre", false, (await fs(fsOrga!.id))?.statut === "archivee");
+    await orga.from("fiches_speciales").update({ nom: `${nomSpecial}_corrige` }).eq("id", fsOrga!.id);
+    add("orga suppléant", "Corriger la fiche spéciale d'un autre", true, (await fs(fsOrga!.id))?.nom === `${nomSpecial}_corrige`);
+    await orga.from("especes_speciales").insert({ nom: `${nomSpecial}_espece` });
+    add("orga suppléant", "Créer une espèce de l'Organisation", true,
+      ((await admin.from("especes_speciales").select("id").eq("nom", `${nomSpecial}_espece`)).data || []).length > 0);
+    const { error: refusSup } = await orga.functions.invoke("gerer-orga-suppleants", { body: { action: "lister" } });
+    add("orga suppléant", "Donner ou retirer le statut « Orga suppléant »", false, !refusSup);
+    await orga.from("user_roles").insert({ user_id: userIds[2], role: "orga" });
+    add("orga suppléant", "S'attribuer ou attribuer un rôle directement", false,
+      ((await admin.from("user_roles").select("id").eq("user_id", userIds[2])).data || []).length > 0);
+    const { error: refusJoueur } = await joueur.functions.invoke("gerer-orga-suppleants", { body: { action: "lister" } });
+    add("joueur", "Donner ou retirer le statut « Orga suppléant »", false, !refusJoueur);
+
     return json({ results });
   } catch (e) {
     return json({ error: String(e), results }, 500);
@@ -154,6 +189,8 @@ serve(async (req) => {
     await admin.from("personnages").delete().in("faction", factionNames);
     await admin.from("personnages").delete().like("email", `permtest-%-${tag}@example.com`);
     await admin.from("factions").delete().in("nom", factionNames);
+    await admin.from("fiches_speciales").delete().like("nom", `__TEST_PERM_SPECIALE_${tag}%`);
+    await admin.from("especes_speciales").delete().like("nom", `__TEST_PERM_SPECIALE_${tag}%`);
     for (const id of userIds) {
       await admin.from("user_roles").delete().eq("user_id", id);
       await admin.auth.admin.deleteUser(id);

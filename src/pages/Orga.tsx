@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { OrgaSuppleantsManager } from "@/components/orga/OrgaSuppleantsManager";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
@@ -389,6 +390,8 @@ const Orga = () => {
           </div>
           <div className="flex flex-wrap items-center gap-3 text-sm">
             <OrgaBlankSheetButton />
+            <Link to="/orga/fiches-speciales" className="text-sm underline text-primary mr-2">{L('Fiches spéciales','Special sheets','Speciale bladen')}</Link>
+            <OrgaSuppleantsManager />
             <Link to="/verification-droits" className="text-sm underline text-primary mr-2">{L('Vérification des droits','Permission check','Controle van de rechten')}</Link>
             <Link to="/parcours-test" className="text-sm underline text-primary mr-2">{L('Parcours de test','Test walkthrough','Testparcours')}</Link>
             <LanguageSwitcher />

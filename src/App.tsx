@@ -17,6 +17,8 @@ import Evenements from "./pages/Evenements";
 import NotFound from "./pages/NotFound";
 import VerificationDroits from "./pages/VerificationDroits";
 import ParcoursTest from "./pages/ParcoursTest";
+import FichesSpeciales from "./pages/FichesSpeciales";
+import FicheSpecialeEditeur from "./pages/FicheSpecialeEditeur";
 
 const queryClient = new QueryClient();
 
@@ -39,6 +41,8 @@ const App = () => (
             <Route path="/mes-factions" element={<MesFactions />} />
             <Route path="/evenements" element={<Evenements />} />
             <Route path="/orga" element={<Orga />} />
+            <Route path="/orga/fiches-speciales" element={<FichesSpeciales />} />
+            <Route path="/orga/fiches-speciales/:id" element={<FicheSpecialeEditeur />} />
             <Route path="/parcours-test" element={<ParcoursTest />} />
             <Route path="/verification-droits" element={<VerificationDroits />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

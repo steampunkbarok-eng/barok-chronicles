@@ -14,6 +14,8 @@ import { useTri } from "@/i18n/tri";
 interface SpeciesSelectorProps {
   value: string;
   onChange: (espece: string) => void;
+  /** Simulateur de l'Organisation : les Kouklas, encore en construction, y sont sélectionnables. */
+  kouklasSelectionnables?: boolean;
 }
 
 type SpeciesOption = {
@@ -36,7 +38,7 @@ const especesSpeciales = especes.filter((espece) => ["Vorélannes", "Draconide"]
 const especesPlanaires = especes.filter((espece) => espece.nom === "Planaire");
 
 /** Quatre menus visuels, mais une seule espèce canonique enregistrée dans le formulaire. */
-export const SpeciesSelector = ({ value, onChange }: SpeciesSelectorProps) => {
+export const SpeciesSelector = ({ value, onChange, kouklasSelectionnables = false }: SpeciesSelectorProps) => {
   const { t, language } = useLanguage();
   const { L } = useTri();
 
@@ -49,7 +51,7 @@ export const SpeciesSelector = ({ value, onChange }: SpeciesSelectorProps) => {
 
     if (avecKouklas) {
       options.push({
-        key: "__kouklas_a_venir__",
+        key: kouklasSelectionnables ? "Kouklas" : "__kouklas_a_venir__",
         label: L("Kouklas (Poupées artificielles)", "Kouklas (Artificial dolls)", "Kouklas (Kunstmatige poppen)"),
         construction: L(
           "En cours de construction, cette espèce sera bientôt révélée !",
@@ -66,7 +68,7 @@ export const SpeciesSelector = ({ value, onChange }: SpeciesSelectorProps) => {
           key={key}
           value={key}
           textValue={label}
-          disabled={!espece}
+          disabled={!espece && !(kouklasSelectionnables && key === "Kouklas")}
           className="items-start"
         >
           <div className="flex flex-col whitespace-normal">
@@ -135,7 +137,7 @@ export const SpeciesSelector = ({ value, onChange }: SpeciesSelectorProps) => {
       <Label>{t("characters.species")}</Label>
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {groupes.map((groupe) => {
-          const selectionnee = groupe.liste.some((espece) => espece.nom === value);
+          const selectionnee = groupe.liste.some((espece) => espece.nom === value) || (!!groupe.avecKouklas && kouklasSelectionnables && value === "Kouklas");
           return (
             <div
               key={groupe.id}
