@@ -157,7 +157,7 @@ const FichesSpeciales = () => {
         {L(
           "Simulateur réservé à l'Organisation et aux Orgas suppléants : fiches de PJ, PPJ, PNJ et Monstres, sans faction ni validation, avec les compétences du livret PNJ / Orga / Argousin.",
           "Simulator reserved for the Organisation and Deputy Orgas: PC, PPC, NPC and Monster sheets, with no faction or validation, with the skills of the NPC / Orga / Argousine booklet.",
-          "Simulator voorbehouden aan de Organisatie en Plaatsvervangende Orga's: bladen voor PJ, PPJ, NPC en Monsters, zonder factie of validatie, met de vaardigheden van het boekje NPC / Orga / Argousine.",
+          "Simulator voorbehouden aan de Organisatie en Plaatsvervangende Orga's: bladen voor PJ, PPC, NPC en Monsters, zonder factie of validatie, met de vaardigheden van het boekje NPC / Orga / Argousine.",
         )}
       </p>
       <Tabs value={onglet} onValueChange={(v) => setParams(v === "especes" ? { onglet: "especes" } : {}, { replace: true })}>

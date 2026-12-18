@@ -3,10 +3,11 @@
 import { competencesDisponibles } from "@/data/competences";
 import { COMPETENCES_ORGA } from "@/data/competencesOrga";
 import { especes } from "@/data/especes";
-import type { Tri } from "@/data/magieData";
+import { ECOLES_MAGIE, type EcoleMagie, type Tri } from "@/data/magieData";
+import { ECOLES_INTERDITES, ECOLES_MENTION, type EnchantementMagie } from "@/data/magieInterdite";
 import { translateGameData } from "@/i18n/gameData";
 import { translations } from "@/i18n/translations";
-import { ecoleDe, getEcole, getRituel, getSort } from "@/lib/magie";
+import { ecoleDe } from "@/lib/magie";
 
 export type Lang = "fr" | "en" | "nl";
 export type TypeFiche = "pj" | "ppj" | "pnj" | "monstre";
@@ -14,7 +15,7 @@ export type StatutFiche = "brouillon" | "prete" | "archivee";
 
 export const TYPES_FICHE: Record<TypeFiche, Tri> = {
   pj: { fr: "PJ", en: "PC", nl: "PJ" },
-  ppj: { fr: "PPJ", en: "PPC", nl: "PPJ" },
+  ppj: { fr: "PPJ", en: "PPC", nl: "PPC" },
   pnj: { fr: "PNJ", en: "NPC", nl: "NPC" },
   monstre: { fr: "Monstre", en: "Monster", nl: "Monster" },
 };
@@ -35,6 +36,42 @@ export const ANNONCES = [
 /** Attaques spéciales, résistances ou sensibilités : annonces et écoles cochées, plus texte libre. */
 export interface Trait { annonces: string[]; ecoles: string[]; sorts: string[]; texte: string }
 export const traitVide = (): Trait => ({ annonces: [], ecoles: [], sorts: [], texte: "" });
+/** Repère indicatif de l'Organisation : normalement, sauf exception, trois attaques, trois résistances et trois sensibilités au plus. */
+export const MAX_TRAITS_INDICATIF = 3;
+/** Nombre d'éléments d'un trait : chaque annonce, école ou sort coché, et chaque ligne des précisions saisies à la main. */
+export const compterTrait = (t: Trait) =>
+  t.annonces.length + t.ecoles.length + t.sorts.length + t.texte.split(/\n|;/).filter((l) => l.trim()).length;
+
+/** Sort, rituel ou enchantement inventé par l'Organisation : nom et note saisis tels qu'ils seront imprimés. */
+export interface ElementPerso { id: string; niveau?: number; nom: string; detail: string }
+/** Magie à configurer soi-même (exemple : la Thaumaturgie) : elle n'existe que sur la fiche qui la porte. */
+export interface MagiePerso { id: string; nom: string; description: string; sorts: ElementPerso[]; rituels: ElementPerso[]; enchantements: ElementPerso[] }
+export const MAX_MAGIES_PERSO = 6;
+export const MAX_ELEMENTS_PERSO = 12;
+let compteur = 0;
+const cle = () => `${Date.now().toString(36)}${(compteur++).toString(36)}`;
+export const magiePersoVide = (nom = "", description = ""): MagiePerso => ({ id: `perso${cle()}`, nom, description, sorts: [], rituels: [], enchantements: [] });
+export const elementPersoVide = (magieId: string, genre: "s" | "r" | "e"): ElementPerso =>
+  ({ id: `${magieId}-${genre}${cle()}`, nom: "", detail: "", ...(genre === "s" ? { niveau: 1 } : {}) });
+
+export type EcoleSimulateur = EcoleMagie & { enchantements: EnchantementMagie[]; description?: Tri; statut?: Tri; etat?: Tri; perso?: boolean; annexe?: boolean };
+/** Écoles du simulateur : les onze du Livre de Magie puis les six écoles oubliées ou interdites de l'annexe. */
+export const ECOLES_SIMULATEUR: EcoleSimulateur[] = [
+  ...ECOLES_MAGIE.map((e) => ({ ...e, enchantements: [] })),
+  ...ECOLES_INTERDITES.map((e) => ({ ...e, annexe: true })),
+];
+const uni = (texte: string): Tri => ({ fr: texte, en: texte, nl: texte });
+const nommes = (liste: ElementPerso[]) => (liste || []).filter((x) => x.nom.trim());
+export const ecolePerso = (m: MagiePerso): EcoleSimulateur => ({
+  id: m.id, nom: uni(m.nom.trim() || "…"), titre: uni(m.nom.trim() || "…"), opposition: [], perso: true, description: uni(m.description || ""),
+  sorts: nommes(m.sorts).map((x) => ({ id: x.id, niveau: Math.min(4, Math.max(1, x.niveau || 1)), nom: uni(x.nom.trim()), detail: uni(x.detail) })),
+  rituels: nommes(m.rituels).map((x) => ({ id: x.id, alerte: false, nom: uni(x.nom.trim()), detail: uni(x.detail) })),
+  enchantements: nommes(m.enchantements).map((x) => ({ id: x.id, nom: uni(x.nom.trim()), detail: uni(x.detail) })),
+});
+/** Nom d'une école, qu'elle vienne du Livre de Magie, de l'annexe ou des écoles sans mécanique publiée. */
+export const nomEcoleSimulateur = (id: string, langue: Lang): string =>
+  (ECOLES_SIMULATEUR.find((e) => e.id === id) || ECOLES_MENTION.find((e) => e.id === id))?.nom[langue] || id;
+const sortSimulateur = (id: string) => ECOLES_SIMULATEUR.find((e) => e.id === ecoleDe(id))?.sorts.find((x) => x.id === id);
 
 export interface EspeceSpeciale {
   id?: string;
@@ -66,6 +103,11 @@ export interface FicheSpecialeData {
   ecolesRituelsMagie: string[];
   sortsChoisis: string[];
   rituelsChoisis: string[];
+  /** Enchantements spéciaux des écoles de l'annexe. */
+  ecolesEnchantements: string[];
+  enchantementsChoisis: string[];
+  /** Magies inventées pour cette fiche : tout ce qui y est nommé figure sur la fiche. */
+  magiesPerso: MagiePerso[];
   attaques: Trait; resistances: Trait; sensibilites: Trait;
   /** Valeurs saisies à la main ; une clé absente reprend la valeur calculée. */
   manuel: Partial<ValeursFiche>;
@@ -74,7 +116,7 @@ export interface FicheSpecialeData {
 
 export const ficheVide = (langue: Lang = "fr"): FicheSpecialeData => ({
   typeFiche: "pnj", langue, nomTO: "", nomTI: "", guilde: "", espece: "", especeSpeciale: null, competences: [],
-  ecolesMagie: [], ecolesRituelsMagie: [], sortsChoisis: [], rituelsChoisis: [],
+  ecolesMagie: [], ecolesRituelsMagie: [], sortsChoisis: [], rituelsChoisis: [], ecolesEnchantements: [], enchantementsChoisis: [], magiesPerso: [],
   attaques: traitVide(), resistances: traitVide(), sensibilites: traitVide(), manuel: {}, notes: "",
 });
 
@@ -95,6 +137,10 @@ export const normaliserFiche = (d: any): FicheSpecialeData => {
     especeSpeciale: o.especeSpeciale ? normaliserEspece(o.especeSpeciale) : null,
     competences: o.competences || [], ecolesMagie: o.ecolesMagie || [], ecolesRituelsMagie: o.ecolesRituelsMagie || [],
     sortsChoisis: o.sortsChoisis || [], rituelsChoisis: o.rituelsChoisis || [],
+    ecolesEnchantements: o.ecolesEnchantements || [], enchantementsChoisis: o.enchantementsChoisis || [],
+    magiesPerso: (Array.isArray(o.magiesPerso) ? o.magiesPerso : []).map((m) => ({
+      ...magiePersoVide(), ...m, sorts: m?.sorts || [], rituels: m?.rituels || [], enchantements: m?.enchantements || [],
+    })),
     attaques: trait(o.attaques), resistances: trait(o.resistances), sensibilites: trait(o.sensibilites), manuel: o.manuel || {},
   };
 };
@@ -148,13 +194,32 @@ export const appliquerEspece = (d: FicheSpecialeData, choix: { espece?: string; 
   };
 };
 
-export const coutSorts = (sorts: string[]) => sorts.reduce((t, id) => t + (getSort(id)?.niveau || 0), 0);
+type ChampsMagie = Pick<FicheSpecialeData, "ecolesMagie" | "ecolesRituelsMagie" | "ecolesEnchantements" | "sortsChoisis" | "rituelsChoisis" | "enchantementsChoisis" | "magiesPerso">;
+/** Magie réellement portée par la fiche : ce qui est coché dans les écoles des livrets, plus tout ce qui est nommé dans les magies inventées. */
+export const magieFiche = (d: ChampsMagie) => {
+  const perso = (d.magiesPerso || []).map(ecolePerso);
+  const connue = (id: string) => ECOLES_SIMULATEUR.find((e) => e.id === id);
+  const bloc = (ecoles: string[], choisis: string[], genre: "sorts" | "rituels" | "enchantements") =>
+    [
+      // Une école reste affichée dès qu'un de ses éléments est choisi, même si elle n'est plus cochée
+      ...Array.from(new Set([...ecoles, ...choisis.map(ecoleDe)])).map(connue).filter(Boolean).map((e) => ({ ecole: e!, elements: (e![genre] as { id: string }[]).filter((x) => choisis.includes(x.id)) })),
+      ...perso.filter((e) => e[genre].length).map((e) => ({ ecole: e, elements: e[genre] as { id: string }[] })),
+    ] as { ecole: EcoleSimulateur; elements: { id: string; niveau?: number; nom: Tri; detail: Tri }[] }[];
+  return {
+    sorts: bloc(d.ecolesMagie, d.sortsChoisis, "sorts"),
+    rituels: bloc(d.ecolesRituelsMagie, d.rituelsChoisis, "rituels"),
+    enchantements: bloc(d.ecolesEnchantements || [], d.enchantementsChoisis || [], "enchantements"),
+  };
+};
+const sortsFiche = (d: ChampsMagie) => magieFiche(d).sorts.flatMap((b) => b.elements);
+/** 1 point par niveau de sort, sorts inventés compris. */
+export const coutSorts = (d: ChampsMagie) => sortsFiche(d).reduce((t, x) => t + (x.niveau || 0), 0);
 
 /** Total indicatif : compétences de création payantes (hors gratuites d'espèce) + 1 point par niveau de sort. */
 export const coutIndicatif = (d: FicheSpecialeData) => {
   const gratuites = competencesGratuites(d);
   const competences = d.competences.reduce((t, c) => t + (gratuites.includes(c) ? 0 : competenceCreation(c)?.cout || 0), 0);
-  const sorts = coutSorts(d.sortsChoisis);
+  const sorts = coutSorts(d);
   return { competences, sorts, total: competences + sorts, horsBareme: d.competences.filter((c) => !!competenceOrga(c)).length };
 };
 
@@ -179,7 +244,7 @@ export const valeursCalculees = (d: FicheSpecialeData): ValeursFiche => {
   if (a("Transcendance niv.1")) pierres += 2;
   if (a("Transcendance niv.2")) pierres += 4;
   if (a("Transcendance niv.3")) pierres += 8;
-  if (a("Tisseur") || a("Clerc")) pierres += 2 * coutSorts(d.sortsChoisis);
+  if (a("Tisseur") || a("Clerc")) pierres += 2 * coutSorts(d);
   return { pv, pa, bagarre, pierres, obsidiennes: 0, go: 0, abime: d.espece === "Êtres Mécaniques" ? 0 : 10 };
 };
 export const valeursFiche = (d: FicheSpecialeData): ValeursFiche => ({ ...valeursCalculees(d), ...d.manuel });
@@ -206,8 +271,9 @@ export const avisFiche = (d: FicheSpecialeData, langue: Lang): string[] => {
       avis.push(L(`${nom} : interdite à cette espèce`, `${nom}: forbidden to this species`, `${nom}: verboden voor deze soort`));
     }
   });
+  const magie = magieFiche(d);
   [1, 2, 3, 4].forEach((niveau) => {
-    const n = d.sortsChoisis.filter((id) => getSort(id)?.niveau === niveau).length;
+    const n = magie.sorts.flatMap((b) => b.elements).filter((x) => x.niveau === niveau).length;
     if (n > SORTS_PAR_NIVEAU_FICHE) {
       avis.push(L(
         `Sorts de niveau ${niveau} : ${n} choisis, la fiche imprimée n'en affiche que ${SORTS_PAR_NIVEAU_FICHE}`,
@@ -216,24 +282,42 @@ export const avisFiche = (d: FicheSpecialeData, langue: Lang): string[] => {
       ));
     }
   });
-  d.ecolesRituelsMagie.forEach((ecole) => {
-    const n = d.rituelsChoisis.filter((id) => ecoleDe(id) === ecole).length;
-    if (n > RITUELS_PAR_ECOLE_FICHE) {
-      const nom = getEcole(ecole)?.nom[langue] || ecole;
+  magie.rituels.forEach(({ ecole, elements }) => {
+    if (elements.length > RITUELS_PAR_ECOLE_FICHE) {
+      const nom = ecole.nom[langue];
       avis.push(L(
-        `Rituels — ${nom} : ${n} choisis, la fiche imprimée n'en affiche que ${RITUELS_PAR_ECOLE_FICHE}`,
-        `Rituals — ${nom}: ${n} chosen, the printed sheet only shows ${RITUELS_PAR_ECOLE_FICHE}`,
-        `Rituelen — ${nom}: ${n} gekozen, het afgedrukte blad toont er maar ${RITUELS_PAR_ECOLE_FICHE}`,
+        `Rituels — ${nom} : ${elements.length} choisis, la fiche imprimée n'en affiche que ${RITUELS_PAR_ECOLE_FICHE}`,
+        `Rituals — ${nom}: ${elements.length} chosen, the printed sheet only shows ${RITUELS_PAR_ECOLE_FICHE}`,
+        `Rituelen — ${nom}: ${elements.length} gekozen, het afgedrukte blad toont er maar ${RITUELS_PAR_ECOLE_FICHE}`,
       ));
     }
   });
-  if (d.ecolesMagie.length > ECOLES_PAR_TITRE_FICHE || d.ecolesRituelsMagie.length > ECOLES_PAR_TITRE_FICHE) {
+  if (magie.sorts.length > ECOLES_PAR_TITRE_FICHE || magie.rituels.length > ECOLES_PAR_TITRE_FICHE) {
     avis.push(L(
       "Plus de deux écoles : vérifiez dans l'aperçu que la fiche tient toujours sur ses trois pages",
       "More than two schools: check in the preview that the sheet still fits on its three pages",
       "Meer dan twee scholen: controleer in het voorbeeld of het blad nog op drie pagina's past",
     ));
   }
+  (d.magiesPerso || []).forEach((m) => {
+    if (!m.nom.trim() && (m.sorts.length || m.rituels.length || m.enchantements.length)) {
+      avis.push(L("Une magie à configurer n'a pas encore de nom", "A custom magic has no name yet", "Een zelf in te stellen magie heeft nog geen naam"));
+    }
+  });
+  ([
+    ["attaques", L("Attaques spéciales", "Special attacks", "Speciale aanvallen")],
+    ["resistances", L("Résistances", "Resistances", "Weerstanden")],
+    ["sensibilites", L("Sensibilités", "Sensitivities", "Gevoeligheden")],
+  ] as const).forEach(([cle, titre]) => {
+    const n = compterTrait(d[cle]);
+    if (n > MAX_TRAITS_INDICATIF) {
+      avis.push(L(
+        `${titre} : ${n} éléments ; normalement, sauf exception, ${MAX_TRAITS_INDICATIF} au maximum (indicatif)`,
+        `${titre}: ${n} items; normally, barring exceptions, ${MAX_TRAITS_INDICATIF} at most (indicative)`,
+        `${titre}: ${n} elementen; normaal, behoudens uitzondering, hoogstens ${MAX_TRAITS_INDICATIF} (indicatief)`,
+      ));
+    }
+  });
   if (d.competences.length > COMPETENCES_FICHE) {
     avis.push(L(
       `${d.competences.length} compétences : vérifiez dans l'aperçu que la première page ne déborde pas`,
@@ -247,8 +331,8 @@ export const avisFiche = (d: FicheSpecialeData, langue: Lang): string[] => {
 export const texteTrait = (t: Trait, langue: Lang): string =>
   [
     t.annonces.map((a) => `« ${a} »`).join(", "),
-    t.ecoles.map((id) => getEcole(id)?.nom[langue] || id).join(", "),
-    t.sorts.map((id) => getSort(id)?.nom[langue] || id).join(", "),
+    t.ecoles.map((id) => nomEcoleSimulateur(id, langue)).join(", "),
+    t.sorts.map((id) => sortSimulateur(id)?.nom[langue] || id).join(", "),
     t.texte.trim(),
   ].filter(Boolean).join(" · ");
 
@@ -263,20 +347,29 @@ export const versFicheImprimable = (d: FicheSpecialeData, contact = "") => {
   const noms = Object.fromEntries(d.competences.map((c) => [c, nomCompetence(c, langue)]));
   const liste = (cles: string[]) => cles.map((c) => nomCompetence(c, langue)).join(" + ");
   const sorts = { niv1: 0, niv2: 0, niv3: 0, niv4: 0 };
-  d.sortsChoisis.forEach((id) => { const s = getSort(id); if (s) sorts[`niv${s.niveau}` as keyof typeof sorts]++; });
+  const magie = magieFiche(d);
+  magie.sorts.flatMap((b) => b.elements).forEach((x) => { sorts[`niv${x.niveau}` as keyof typeof sorts]++; });
   return {
     nom: d.nomTI, prenom: d.nomTO, faction: d.guilde, espece: d.espece, competences: d.competences,
     pvTotal: v.pv, paTotal: v.pa, scoreBagarre: v.bagarre, email: contact, pierresDeVie: v.pierres, abime: v.abime, goOrigine: v.go,
     especeGratuit: d.especeSpeciale ? liste(d.especeSpeciale.competences_gratuites) || "Aucun" : especes.find((e) => e.nom === d.espece)?.gratuit,
     especeInterdit: d.especeSpeciale ? liste(d.especeSpeciale.competences_interdites) || "Aucun" : especes.find((e) => e.nom === d.espece)?.interdit,
     sorts, afficherSortilleges: true,
-    ecolesMagie: d.ecolesMagie, ecolesRituelsMagie: d.ecolesRituelsMagie, sortsChoisis: d.sortsChoisis, rituelsChoisis: d.rituelsChoisis.filter((id) => !!getRituel(id)),
+    ecolesMagie: [], ecolesRituelsMagie: [], sortsChoisis: [], rituelsChoisis: [],
     special: {
       type: TYPES_FICHE[d.typeFiche][langue],
       espece: nomEspeceFiche(d, langue),
       nomsCompetences: noms,
       attaques: texteTrait(d.attaques, langue), resistances: texteTrait(d.resistances, langue), sensibilites: texteTrait(d.sensibilites, langue),
       obsidiennes: v.obsidiennes, notes: d.notes,
+      // Noms déjà résolus : écoles du Livre de Magie, écoles de l'annexe et magies inventées
+      magie: {
+        ecolesSorts: magie.sorts.map((b) => b.ecole.nom[langue]),
+        sortsParNiveau: [1, 2, 3, 4].map((n) => magie.sorts.flatMap((b) => b.elements).filter((x) => x.niveau === n).map((x) => x.nom[langue])),
+        rituels: magie.rituels.map((b) => ({ ecole: b.ecole.nom[langue], noms: b.elements.map((x) => x.nom[langue]) })),
+        enchantements: magie.enchantements.filter((b) => b.elements.length)
+          .map((b) => `${b.ecole.nom[langue]} — ${b.elements.map((x) => x.nom[langue]).join(", ")}`).join(" · "),
+      },
     },
   };
 };

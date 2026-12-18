@@ -42,6 +42,8 @@ interface SheetCharacter {
     sensibilites?: string;
     obsidiennes?: number;
     notes?: string;
+    /** Magie aux noms déjà résolus (écoles des livrets, écoles oubliées ou interdites, magies inventées). */
+    magie?: { ecolesSorts: string[]; sortsParNiveau: string[][]; rituels: { ecole: string; noms: string[] }[]; enchantements: string };
   };
 }
 
@@ -60,28 +62,33 @@ export function generateCharacterSheetHTML(
   const choixMagie = nettoyerEcolesFiche({ ecoles: character.ecolesMagie || [], ecolesRit: character.ecolesRituelsMagie || [], sorts: character.sortsChoisis || [], rituels: character.rituelsChoisis || [] });
   const court = (texte: string, max: number) => (texte.length > max ? `${texte.slice(0, max - 1).trimEnd()}…` : texte);
   const nomEcole = (id: string) => getEcole(id)?.nom[language] || '';
-  const titreEcoles = (ids: string[]) =>
-    ids.map((id, i) => `<span style="padding-left: ${i === 0 ? '2.5cm' : '1cm'};">${nomEcole(id)}</span>`).join('');
+  const titreEcoles = (noms: string[]) =>
+    noms.map((nom, i) => `<span style="padding-left: ${i === 0 ? '2.5cm' : '1cm'};">${nom}</span>`).join('');
   const special = character.special;
   const echapper = (texte: string) => texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const nomCompetence = (comp: string) => special?.nomsCompetences?.[comp] || translateGameData(comp, 'competence', language);
   const libelleSpecial = language === 'en'
-    ? { a: 'Special attacks', r: 'Resistances and immunities', s: 'Sensitivities (what wounds it)', t: 'Type' }
+    ? { a: 'Special attacks', r: 'Resistances and immunities', s: 'Sensitivities (what wounds it)', e: 'Special enchantments', t: 'Type' }
     : language === 'nl'
-    ? { a: 'Speciale aanvallen', r: 'Weerstanden en immuniteiten', s: 'Gevoeligheden (wat het verwondt)', t: 'Type' }
-    : { a: 'Attaques spéciales', r: 'Résistances et immunités', s: 'Sensibilités (ce qui la blesse)', t: 'Type' };
-  // Fiche spéciale : les écoles cochées par l'Organisation s'affichent telles quelles, sans règle d'accès
-  const ecolesDesSorts = special ? choixMagie.ecoles.filter((id) => getEcole(id)) : ecolesSorts(choixMagie, character.competences, character.espece);
-  const ecolesDesRituels = special ? (choixMagie.ecolesRit || []).filter((id) => getEcole(id)) : ecolesRituels(choixMagie, character.competences, character.espece);
-  const enTeteSorts = titreEcoles(ecolesDesSorts.length ? ecolesDesSorts : choixMagie.ecoles);
-  const enTeteRituels = titreEcoles(ecolesDesRituels);
-  const sortsParNiveau = [1, 2, 3, 4].map((niveau) =>
-    choixMagie.sorts.map(getSort).filter((s) => s && s.niveau === niveau).map((s) => s!.nom[language]));
+    ? { a: 'Speciale aanvallen', r: 'Weerstanden en immuniteiten', s: 'Gevoeligheden (wat het verwondt)', e: 'Bijzondere betoveringen', t: 'Type' }
+    : { a: 'Attaques spéciales', r: 'Résistances et immunités', s: 'Sensibilités (ce qui la blesse)', e: 'Enchantements spéciaux', t: 'Type' };
+  // Fiche spéciale : la magie arrive déjà résolue (aucune règle d'accès) ; fiche de joueur : écoles permises par ses compétences
+  const magieSpeciale = special?.magie;
+  const ecolesDesSorts = ecolesSorts(choixMagie, character.competences, character.espece);
+  const ecolesDesRituels = ecolesRituels(choixMagie, character.competences, character.espece);
+  const lignesDeRituels: { ecole: string; noms: string[] }[] = magieSpeciale
+    ? magieSpeciale.rituels.map((r) => ({ ecole: echapper(r.ecole), noms: r.noms }))
+    : ecolesDesRituels.map((id) => ({ ecole: nomEcole(id), noms: choixMagie.rituels.filter((r) => ecoleDe(r) === id).map((r) => getRituel(r)?.nom[language] || '') }));
+  const enTeteSorts = titreEcoles(magieSpeciale ? magieSpeciale.ecolesSorts.map(echapper) : (ecolesDesSorts.length ? ecolesDesSorts : choixMagie.ecoles).map(nomEcole));
+  const enTeteRituels = titreEcoles(lignesDeRituels.map((l) => l.ecole));
+  const sortsParNiveau = magieSpeciale
+    ? magieSpeciale.sortsParNiveau
+    : [1, 2, 3, 4].map((niveau) => choixMagie.sorts.map(getSort).filter((s) => s && s.niveau === niveau).map((s) => s!.nom[language]));
   const celluleVide = '<td style="min-height: 1.5cm; padding: 0.2cm;"></td>';
   const cellule = (texte: string | undefined, max: number) =>
-    texte ? `<td style="padding: 0 0.1cm 0.16cm 0.1cm; font-size: 7.5pt; line-height: 1.25;">${court(texte, max)}</td>` : celluleVide;
+    texte ? `<td style="padding: 0 0.1cm 0.16cm 0.1cm; font-size: 7.5pt; line-height: 1.25;">${echapper(court(texte, max))}</td>` : celluleVide;
   // Deux lignes d'écoles comme sur la fiche vierge ; une ligne de plus seulement si une 3e école de rituels existe
-  const lignesRituels = Math.max(2, ecolesDesRituels.length);
+  const lignesRituels = Math.max(2, lignesDeRituels.length);
 
   return `
 <!DOCTYPE html>
@@ -364,9 +371,9 @@ export function generateCharacterSheetHTML(
     ${afficherMagie ? `<h2>${t('sheet.rituals')}${enTeteRituels}</h2>
     <table>
       ${Array(lignesRituels).fill(0).map((_, ligne) => {
-        const ecoleId = ecolesDesRituels[ligne];
-        const rituels = ecoleId ? choixMagie.rituels.filter((id) => ecoleDe(id) === ecoleId).map((id) => getRituel(id)?.nom[language]) : [];
-        const enTete = (n: number) => ecoleId ? `${nomEcole(ecoleId)} ${n}` : `${t('sheet.school')} ${ligne + 1} ${t('sheet.spell')} ${n}`;
+        const ecoleLigne = lignesDeRituels[ligne];
+        const rituels = ecoleLigne ? ecoleLigne.noms : [];
+        const enTete = (n: number) => ecoleLigne ? `${ecoleLigne.ecole} ${n}` : `${t('sheet.school')} ${ligne + 1} ${t('sheet.spell')} ${n}`;
         return `<tr>${[1, 2, 3, 4, 5].map((n) => `<th style="width: 20%;">${enTete(n)}</th>`).join('')}</tr>
       <tr>${[0, 1, 2, 3, 4].map((n) => cellule(rituels[n], 25)).join('')}</tr>`;
       }).join('')}
@@ -407,11 +414,12 @@ export function generateCharacterSheetHTML(
     </div>
     ` : ''}
 
-    ${special && (special.attaques || special.resistances || special.sensibilites) ? `
+    ${special && (special.attaques || special.resistances || special.sensibilites || special.magie?.enchantements) ? `
     <div style="border: 1px solid #000; padding: 0.3cm; margin: 0.3cm 0; page-break-inside: avoid;">
       ${special.attaques ? `<div style="font-size: 8pt;"><strong>${libelleSpecial.a}</strong> : ${echapper(special.attaques)}</div>` : ''}
       ${special.resistances ? `<div style="font-size: 8pt;"><strong>${libelleSpecial.r}</strong> : ${echapper(special.resistances)}</div>` : ''}
       ${special.sensibilites ? `<div style="font-size: 8pt;"><strong>${libelleSpecial.s}</strong> : ${echapper(special.sensibilites)}</div>` : ''}
+      ${special.magie?.enchantements ? `<div style="font-size: 8pt;"><strong>${libelleSpecial.e}</strong> : ${echapper(special.magie.enchantements)}</div>` : ''}
     </div>
     ` : ''}
 

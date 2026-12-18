@@ -12,14 +12,14 @@ import { SpeciesSelector } from "@/components/SpeciesSelector";
 import { CompetencesPicker } from "@/components/orga/CompetencesPicker";
 import { CLE_ESPECES, chargerEspeces } from "@/components/orga/EspecesSpecialesManager";
 import { FicheSpecialeActions } from "@/components/orga/FicheSpecialeActions";
+import { MagiesPersoEditor } from "@/components/orga/MagiesPersoEditor";
 import { OrgaGarde } from "@/components/orga/OrgaGarde";
 import { TraitEditor } from "@/components/orga/TraitEditor";
-import { ECOLES_MAGIE } from "@/data/magieData";
 import { supabase } from "@/integrations/supabase/client";
 import { useOrgaAccess } from "@/hooks/useOrgaAccess";
 import { useTri } from "@/i18n/tri";
 import {
-  appliquerEspece, avisFiche, CLES_VALEURS, competencesGratuites, competencesInterdites, coutIndicatif, ficheVide, nomEspeceFiche, nomEspeceSpeciale,
+  appliquerEspece, avisFiche, CLES_VALEURS, ECOLES_SIMULATEUR, competencesGratuites, competencesInterdites, coutIndicatif, ficheVide, nomEspeceFiche, nomEspeceSpeciale,
   normaliserFiche, STATUTS_FICHE, TYPES_FICHE, valeursCalculees, type FicheSpecialeData, type Lang, type StatutFiche, type TypeFiche, type ValeursFiche,
 } from "@/lib/ficheSpeciale";
 import { ecoleDe } from "@/lib/magie";
@@ -100,7 +100,10 @@ const Editeur = ({ id }: { id: string | null }) => {
     pierres: L("Pierres de Vie", "Life Stones", "Levensstenen"), obsidiennes: L("Perles obsidiennes", "Obsidian pearls", "Obsidiaanparels"),
     go: L("Galets d'or (GO)", "Gold Galets (GO)", "Gouden Galets (GO)"), abime: L("Abîme", "Abyss", "Krankzinnigheid"),
   };
-  const basculerEcole = (cle: "ecolesMagie" | "ecolesRituelsMagie", choisis: "sortsChoisis" | "rituelsChoisis", ecole: string) => {
+  type CleEcoles = "ecolesMagie" | "ecolesRituelsMagie" | "ecolesEnchantements";
+  type CleChoix = "sortsChoisis" | "rituelsChoisis" | "enchantementsChoisis";
+  const GENRE = { ecolesMagie: "sorts", ecolesRituelsMagie: "rituels", ecolesEnchantements: "enchantements" } as const;
+  const basculerEcole = (cle: CleEcoles, choisis: CleChoix, ecole: string) => {
     const actif = fiche[cle].includes(ecole);
     maj({ [cle]: basculer(fiche[cle], ecole), ...(actif ? { [choisis]: fiche[choisis].filter((s) => ecoleDe(s) !== ecole) } : {}) } as Partial<FicheSpecialeData>);
   };
@@ -153,25 +156,35 @@ const Editeur = ({ id }: { id: string | null }) => {
 
         <Card className="ornament-border" data-testid="magie-libre">
           <CardHeader><CardTitle>{L("4. Écoles, sortilèges et rituels", "4. Schools, spells and rituals", "4. Scholen, spreuken en rituelen")}</CardTitle>
-            <CardDescription>{L("Sans restriction d'accès. Un sort compte 1 point par niveau dans le total indicatif ; les rituels ne comptent pas.", "No access restriction. A spell counts 1 point per level in the indicative total; rituals do not count.", "Zonder toegangsbeperking. Een spreuk telt 1 punt per niveau in het indicatieve totaal; rituelen tellen niet.")}</CardDescription></CardHeader>
+            <CardDescription>{L("Sans restriction d'accès : écoles du Livre de Magie, écoles oubliées, interdites et inconnues (réservées à ce simulateur) et magies à configurer soi-même. Un sort compte 1 point par niveau dans le total indicatif ; rituels et enchantements ne comptent pas.", "No access restriction: schools of the Book of Magic, forgotten, forbidden and unknown schools (reserved for this simulator) and magics to configure yourself. A spell counts 1 point per level in the indicative total; rituals and enchantments do not count.", "Zonder toegangsbeperking: scholen uit het Boek van de Magie, vergeten, verboden en onbekende scholen (voorbehouden aan deze simulator) en zelf in te stellen magieën. Een spreuk telt 1 punt per niveau in het indicatieve totaal; rituelen en betoveringen tellen niet.")}</CardDescription></CardHeader>
           <CardContent className="space-y-4">
-            {([["ecolesMagie", "sortsChoisis", L("Écoles de sortilèges", "Spell schools", "Spreukenscholen")], ["ecolesRituelsMagie", "rituelsChoisis", L("Écoles de rituels", "Ritual schools", "Rituelenscholen")]] as const).map(([cle, choisis, titre]) => (
+            {([["ecolesMagie", "sortsChoisis", L("Écoles de sortilèges", "Spell schools", "Spreukenscholen")], ["ecolesRituelsMagie", "rituelsChoisis", L("Écoles de rituels", "Ritual schools", "Rituelenscholen")], ["ecolesEnchantements", "enchantementsChoisis", L("Enchantements spéciaux par école", "Special enchantments by school", "Bijzondere betoveringen per school")]] as const).map(([cle, choisis, titre]) => (
               <div key={cle} className="space-y-2">
                 <h4 className="font-semibold">{titre}</h4>
-                <div className="flex flex-wrap gap-1">
-                  {ECOLES_MAGIE.filter((e) => (cle === "ecolesMagie" ? e.sorts.length : e.rituels.length) > 0).map((e) => (
-                    <label key={e.id} className={puce(fiche[cle].includes(e.id))}>
-                      <input type="checkbox" className="sr-only" checked={fiche[cle].includes(e.id)} onChange={() => basculerEcole(cle, choisis, e.id)} data-testid={`${cle}-${e.id}`} />{e.nom[language]}
-                    </label>
-                  ))}
-                </div>
+                {[false, true].map((annexe) => {
+                  const ecoles = ECOLES_SIMULATEUR.filter((e) => !!e.annexe === annexe && e[GENRE[cle]].length > 0);
+                  if (!ecoles.length) return null;
+                  return (
+                    <div key={String(annexe)} className="flex flex-wrap items-center gap-1">
+                      <span className="w-full text-xs font-bold uppercase tracking-wide text-muted-foreground">
+                        {annexe ? L("Écoles oubliées, interdites et inconnues", "Forgotten, forbidden and unknown schools", "Vergeten, verboden en onbekende scholen") : L("Livre de Magie", "Book of Magic", "Boek van de Magie")}
+                      </span>
+                      {ecoles.map((e) => (
+                        <label key={e.id} className={puce(fiche[cle].includes(e.id))}>
+                          <input type="checkbox" className="sr-only" checked={fiche[cle].includes(e.id)} onChange={() => basculerEcole(cle, choisis, e.id)} data-testid={`${cle}-${e.id}`} />{e.nom[language]}
+                        </label>
+                      ))}
+                    </div>
+                  );
+                })}
                 {fiche[cle].map((ecoleId) => {
-                  const ecole = ECOLES_MAGIE.find((e) => e.id === ecoleId);
+                  const ecole = ECOLES_SIMULATEUR.find((e) => e.id === ecoleId);
                   if (!ecole) return null;
-                  const elements = cle === "ecolesMagie" ? ecole.sorts : ecole.rituels;
+                  const elements = ecole[GENRE[cle]];
                   return (
                     <details key={ecoleId} open className="rounded-lg border border-border p-3">
                       <summary className="cursor-pointer font-semibold text-sm">{ecole.titre[language]} <span className="text-primary">({fiche[choisis].filter((x) => ecoleDe(x) === ecoleId).length})</span></summary>
+                      {ecole.statut && <p className="mt-1 text-xs text-muted-foreground"><span className="font-semibold">{ecole.statut[language]} · {ecole.etat?.[language]}</span> — {ecole.description?.[language]}</p>}
                       <div className="mt-2 space-y-1">
                         {elements.map((el: any) => {
                           const coche = fiche[choisis].includes(el.id);
@@ -188,12 +201,13 @@ const Editeur = ({ id }: { id: string | null }) => {
                 })}
               </div>
             ))}
+            <MagiesPersoEditor langue={language} langueFiche={fiche.langue} valeur={fiche.magiesPerso} onChange={(magiesPerso) => maj({ magiesPerso })} />
           </CardContent>
         </Card>
 
         <Card className="ornament-border">
           <CardHeader><CardTitle>{L("5. Attaques spéciales, résistances et sensibilités", "5. Special attacks, resistances and sensitivities", "5. Speciale aanvallen, weerstanden en gevoeligheden")}</CardTitle>
-            <CardDescription>{L("Reprises de l'espèce de l'Organisation choisie, puis modifiables pour cette fiche.", "Taken from the chosen Organisation species, then editable for this sheet.", "Overgenomen van de gekozen soort van de Organisatie, daarna aanpasbaar voor dit blad.")}</CardDescription></CardHeader>
+            <CardDescription>{L("Reprises de l'espèce de l'Organisation choisie, puis remplies à la main pour cette fiche. Normalement, sauf exception, trois attaques, trois résistances et trois sensibilités au maximum : simple repère indicatif, rien n'est bloqué.", "Taken from the chosen Organisation species, then filled in by hand for this sheet. Normally, barring exceptions, three attacks, three resistances and three sensitivities at most: an indicative guide only, nothing is blocked.", "Overgenomen van de gekozen soort van de Organisatie, daarna met de hand ingevuld voor dit blad. Normaal, behoudens uitzondering, hoogstens drie aanvallen, drie weerstanden en drie gevoeligheden: louter een indicatieve richtlijn, niets wordt geblokkeerd.")}</CardDescription></CardHeader>
           <CardContent className="space-y-3">
             <TraitEditor id="attaques" langue={language} titre={L("Attaques spéciales", "Special attacks", "Speciale aanvallen")} valeur={fiche.attaques} onChange={(attaques) => maj({ attaques })} />
             <TraitEditor id="resistances" langue={language} titre={L("Résistances et immunités", "Resistances and immunities", "Weerstanden en immuniteiten")} valeur={fiche.resistances} onChange={(resistances) => maj({ resistances })} />
