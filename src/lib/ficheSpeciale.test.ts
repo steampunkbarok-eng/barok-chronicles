@@ -71,7 +71,10 @@ describe("fiche spéciale de l'Organisation", () => {
     expect(pourriture.description.fr).toContain("Roi Safrané");
     expect(pourriture.description.en).toContain("Saffron King");
     expect(pourriture.description.nl).toContain("De Saffraan Koning");
-    expect(JSON.stringify(ECOLES_INTERDITES)).not.toMatch(/Roi en Jaune|King in Yellow|Koning in het Geel/);
+    expect(JSON.stringify(ECOLES_INTERDITES)).not.toMatch(/Jaune|Yellow|Gele |Geel/);
+    expect(pourriture.sorts.filter((x) => x.nom.fr.includes("Safran")).map((x) => x.nom)).toEqual([
+      { fr: "Regard Safran", en: "Saffron Gaze", nl: "Saffraanblik" }, { fr: "Nom Safran", en: "Saffron Name", nl: "Saffraannaam" },
+    ]);
     expect(TYPES_FICHE.ppj).toEqual({ fr: "PPJ", en: "PPC", nl: "PPC" });
     expect(ECOLES_MENTION.find((e) => e.id === "thaumaturgie")?.nom).toEqual({ fr: "Thaumaturgie", en: "Thaumaturgy", nl: "Thaumaturgie" });
   });

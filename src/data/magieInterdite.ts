@@ -130,7 +130,7 @@ export const ECOLES_INTERDITES: EcoleInterdite[] = [
       "Magie van corruptie verbonden met Hastur, De Saffraan Koning. Ze snijdt niet, ze rekt: vergif, roest, doodsstrijd, aantasting van de krankzinnigheid. Verboden in het hele Dominion en op de Gezegende Eilanden. Gebruikelijke tegenmaatregelen: Zuivering, brandende steenkool, kreet van het Fanum. Betoveringen: drie vrijlatingen per dag, plus een met hete cokes zwartgemaakte levenssteen.",
     ),
     [
-      [1, "Regard Jaune", "Yellow Gaze", "Gele blik",
+      [1, "Regard Safran", "Saffron Gaze", "Saffraanblik",
         `Soi-même · "resist" (holy) · 3 coups holy · Résiste aux trois prochaines annonces "holy" portées contre soi`,
         `Yourself · "resist" (holy) · 3 holy blows · Resists the next three "holy" calls made against you`,
         `Jezelf · "resist" (holy) · 3 holy-slagen · Weerstaat aan de volgende drie "holy"-aankondigingen tegen jou`],
@@ -166,7 +166,7 @@ export const ECOLES_INTERDITES: EcoleInterdite[] = [
         `Arme touchée ou 10 m visible · "necrotic" · Instantané · Sur vivant : -1 PV par localisation et coma (sauf Purification ou gri-gri "resist") ; sur mort-vivant : restaure 1 PV sur la localisation et fait repousser un membre coupé (1 min de RP)`,
         `Weapon touched or 10 m visible · "necrotic" · Immediate · On the living: -1 HP per location and coma (unless Purification or a "resist" charm); on the undead: restores 1 HP on the location and regrows a severed limb (1 min of RP)`,
         `Aangeraakt wapen of 10 m zichtbaar · "necrotic" · Onmiddellijk · Op levenden: -1 HP per lokalisatie en coma (behalve Zuivering of een "resist"-amulet); op ondoden: herstelt 1 HP op de lokalisatie en laat een afgehakt lidmaat teruggroeien (1 min RP)`],
-      [4, "Nom Jaune", "Yellow Name", "Gele Naam",
+      [4, "Nom Safran", "Saffron Name", "Saffraannaam",
         `Arme touchée ou 10 m visible · "abyss 1" · 1 h sur arme (3 touches) ou lancer instantané · Enchante une arme à "abyss 1" pour trois touches, ou maudit une cible à distance (-1 point d'abîme). Un lancer par quart d'heure au maximum, sinon retour de flamme (-1 point d'abîme, sauf praticien-ne mort-vivant-e)`,
         `Weapon touched or 10 m visible · "abyss 1" · 1 h on a weapon (3 hits) or immediate cast · Enchants a weapon with "abyss 1" for three hits, or curses a target at range (-1 Abyss point). One cast per quarter of an hour at most, otherwise backlash (-1 Abyss point, except for an undead practitioner)`,
         `Aangeraakt wapen of 10 m zichtbaar · "abyss 1" · 1 u op een wapen (3 treffers) of onmiddellijk · Betovert een wapen met "abyss 1" voor drie treffers, of vervloekt een doelwit op afstand (-1 krankzinnigheidspunt). Hoogstens één keer per kwartier, anders terugslag (-1 krankzinnigheidspunt, behalve voor een ondode beoefenaar)`],

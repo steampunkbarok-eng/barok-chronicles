@@ -57,6 +57,10 @@
 - [x] Statut « Orga suppléant » : écran et vérification
 - [x] Simulateur (éditeur), espace de rangement, fiche imprimée FR/EN/NL
 - [x] Confronter les propositions de traduction aux lexiques FR/NL/EN reçus et corriger le tableau
-- [ ] Intégrer les six écoles de l'annexe — attend la validation des traductions par l'Orga
-- [ ] Récapitulatif des choix linguistiques — après validation
+- [x] Intégrer les six écoles de l'annexe (sortilèges, rituels, enchantements) avec les corrections de l'Orga
+- [x] Récapitulatif des choix linguistiques et des traductions remis
+- [x] Magies à configurer soi-même (nom, sortilèges, rituels, enchantements inventés)
+- [x] Repère indicatif de trois attaques, résistances et sensibilités au maximum
+- [x] « Regard Jaune » et « Nom Jaune » renommés en « Safran » (réponse de l'Orga)
+- [ ] Relecture par l'Orga des notes EN/NL des sorts de l'annexe — attend son retour
 - [x] Vérifications : droits par rôle, calculs, PDF
