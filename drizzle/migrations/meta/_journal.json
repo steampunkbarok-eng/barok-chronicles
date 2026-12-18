@@ -57,6 +57,13 @@
       "when": 1797280450679,
       "tag": "0007_hide_evenements_notes_orga",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797583388854,
+      "tag": "0008_fiches_speciales_et_especes_orga",
+      "breakpoints": true
     }
   ]
 }

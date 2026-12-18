@@ -26,7 +26,7 @@ Parcours, dans l'ordre de la création principale :
 5. Compétences : toutes les compétences de création, plus les douze familles du livret PNJ/Orga/Argousin, avec effet, prérequis et mention « non enseignable » en note.
 6. Magie : la sélection d'écoles, de sortilèges et de rituels existante, sans restriction d'accès.
 7. Points : total affiché à titre indicatif ; prérequis, incompatibilités et interdits signalés par un simple avis, jamais bloquants.
-8. PV, PA, Pierres de Vie et or : calculés comme d'habitude, puis modifiables à la main.
+8. PV, PA, Pierres de Vie, Perles obsidiennes  et Galet d'or (GO) : calculés comme d'habitude, puis modifiables à la main.
 9. Notes de scénarisation : champ libre, imprimé sur la fiche.
 
 Une fiche peut être laissée partiellement vide pour être complétée à la main après impression.
@@ -72,15 +72,15 @@ L'annexe reçue (10 pages, en français uniquement) recense 18 écoles, dont six
 
 ## Ordre de réalisation
 
-0. Tableau de propositions de traduction de l'annexe, remis pour validation.
-1. Vérifier que les trois livrets s'alignent compétence par compétence, puis générer le catalogue trilingue ; lister les écarts éventuels pour votre arbitrage.
-2. Créer le rangement des fiches spéciales et de la bibliothèque d'espèces, réservé à l'Organisation.
-3. Écran « Comptes Organisation » et attribution du statut.
-4. Bibliothèque d'espèces.
-5. Simulateur, puis espace de rangement.
-6. Fiche imprimée dans les trois langues.
-7. Intégration des six écoles de l'annexe une fois les traductions validées, puis récapitulatif linguistique.
-8. Vérifications : droits de chaque rôle, calculs, PDF FR/EN/NL.
+1. Tableau de propositions de traduction de l'annexe, remis pour validation.
+2. Vérifier que les trois livrets s'alignent compétence par compétence, puis générer le catalogue trilingue ; lister les écarts éventuels pour votre arbitrage.
+3. Créer le rangement des fiches spéciales et de la bibliothèque d'espèces, réservé à l'Organisation.
+4. Écran « Comptes Organisation » et attribution du statut.
+5. Bibliothèque d'espèces.
+6. Simulateur, puis espace de rangement.
+7. Fiche imprimée dans les trois langues.
+8. Intégration des six écoles de l'annexe une fois les traductions validées, puis récapitulatif linguistique.
+9. Vérifications : droits de chaque rôle, calculs, PDF FR/EN/NL.
 
 ## Points à connaître
 

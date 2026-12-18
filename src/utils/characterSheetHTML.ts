@@ -32,6 +32,17 @@ interface SheetCharacter {
   ecolesRituelsMagie?: string[];
   sortsChoisis?: string[];
   rituelsChoisis?: string[];
+  /** Fiche spéciale de l'Organisation (PJ, PPJ, PNJ, Monstre) : libellés déjà traduits, magie sans restriction d'accès. */
+  special?: {
+    type: string;
+    espece?: string;
+    nomsCompetences?: Record<string, string>;
+    attaques?: string;
+    resistances?: string;
+    sensibilites?: string;
+    obsidiennes?: number;
+    notes?: string;
+  };
 }
 
 export function generateCharacterSheetHTML(
@@ -51,8 +62,17 @@ export function generateCharacterSheetHTML(
   const nomEcole = (id: string) => getEcole(id)?.nom[language] || '';
   const titreEcoles = (ids: string[]) =>
     ids.map((id, i) => `<span style="padding-left: ${i === 0 ? '2.5cm' : '1cm'};">${nomEcole(id)}</span>`).join('');
-  const ecolesDesSorts = ecolesSorts(choixMagie, character.competences, character.espece);
-  const ecolesDesRituels = ecolesRituels(choixMagie, character.competences, character.espece);
+  const special = character.special;
+  const echapper = (texte: string) => texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const nomCompetence = (comp: string) => special?.nomsCompetences?.[comp] || translateGameData(comp, 'competence', language);
+  const libelleSpecial = language === 'en'
+    ? { a: 'Special attacks', r: 'Resistances and immunities', s: 'Sensitivities (what wounds it)', t: 'Type' }
+    : language === 'nl'
+    ? { a: 'Speciale aanvallen', r: 'Weerstanden en immuniteiten', s: 'Gevoeligheden (wat het verwondt)', t: 'Type' }
+    : { a: 'Attaques spéciales', r: 'Résistances et immunités', s: 'Sensibilités (ce qui la blesse)', t: 'Type' };
+  // Fiche spéciale : les écoles cochées par l'Organisation s'affichent telles quelles, sans règle d'accès
+  const ecolesDesSorts = special ? choixMagie.ecoles.filter((id) => getEcole(id)) : ecolesSorts(choixMagie, character.competences, character.espece);
+  const ecolesDesRituels = special ? (choixMagie.ecolesRit || []).filter((id) => getEcole(id)) : ecolesRituels(choixMagie, character.competences, character.espece);
   const enTeteSorts = titreEcoles(ecolesDesSorts.length ? ecolesDesSorts : choixMagie.ecoles);
   const enTeteRituels = titreEcoles(ecolesDesRituels);
   const sortsParNiveau = [1, 2, 3, 4].map((niveau) =>
@@ -244,7 +264,7 @@ export function generateCharacterSheetHTML(
 <body>
   <!-- PAGE 1 -->
   <div class="page">
-    <h1>${t('sheet.title')}</h1>
+    <h1>${t('sheet.title')}${special ? ` — ${special.type}` : ''}</h1>
     
     <div class="info-grid">
       <div class="info-item">
@@ -257,11 +277,11 @@ export function generateCharacterSheetHTML(
       </div>
       <div class="info-item">
         <div class="info-label">${t('sheet.faction')}</div>
-        <div class="info-value">${character.faction || t('sheet.none')}</div>
+        <div class="info-value">${special ? echapper(character.faction) : character.faction || t('sheet.none')}</div>
       </div>
       <div class="info-item">
         <div class="info-label">${t('sheet.species')}</div>
-        <div class="info-value">${translateGameData(character.espece, 'espece', language)}</div>
+        <div class="info-value">${special ? echapper(special.espece || '') : translateGameData(character.espece, 'espece', language)}</div>
       </div>
     </div>
 
@@ -305,12 +325,12 @@ export function generateCharacterSheetHTML(
 
     ${tephromancie ? '' : `
     <div style="font-weight: bold; font-size: 8pt; margin: 0.15cm 0 0.05cm 0;">${t('sheet.deathObsidian')}</div>
-    <div style="min-height: 1cm; padding: 0.2cm; margin-bottom: 0.1cm;"></div>`}
+    <div style="min-height: 1cm; padding: 0.2cm; margin-bottom: 0.1cm; font-size: 12pt; font-weight: bold;">${special?.obsidiennes ? special.obsidiennes : ''}</div>`}
 
     <h2>${t('sheet.skillsChosen')} (${character.competences.length})</h2>
     <div class="two-columns">
       <div class="competences-box" style="min-height: 4cm;">
-        ${character.competences.slice(0, Math.ceil(character.competences.length / 2)).map(comp => `<div class="competence-item">✓ ${translateGameData(comp, 'competence', language)}</div>`).join('')}
+        ${character.competences.slice(0, Math.ceil(character.competences.length / 2)).map(comp => `<div class="competence-item">✓ ${nomCompetence(comp)}</div>`).join('')}
         ${character.sorts && (character.sorts.niv1 > 0 || character.sorts.niv2 > 0 || character.sorts.niv3 > 0 || character.sorts.niv4 > 0) ? `
           <div style="margin-top: 0.3cm; padding-top: 0.2cm; border-top: 1px dashed #666;">
             <div style="font-weight: bold; font-size: 8pt; margin-bottom: 0.1cm;">${t('sheet.spells').toUpperCase()}:</div>
@@ -320,7 +340,7 @@ export function generateCharacterSheetHTML(
         ` : ''}
       </div>
       <div class="competences-box" style="min-height: 4cm;">
-        ${character.competences.slice(Math.ceil(character.competences.length / 2)).map(comp => `<div class="competence-item">✓ ${translateGameData(comp, 'competence', language)}</div>`).join('')}
+        ${character.competences.slice(Math.ceil(character.competences.length / 2)).map(comp => `<div class="competence-item">✓ ${nomCompetence(comp)}</div>`).join('')}
         ${character.sorts && (character.sorts.niv3 > 0 || character.sorts.niv4 > 0) ? `
           <div style="margin-top: 0.3cm; padding-top: 0.2cm; border-top: 1px dashed #666;">
             ${character.sorts.niv3 > 0 ? `<div class="competence-item" style="font-size: 8pt;">✓ ${character.sorts.niv3} ${t('sheet.spell')}(s) ${t('sheet.level')} 3</div>` : ''}
@@ -384,6 +404,14 @@ export function generateCharacterSheetHTML(
       ${character.origines?.length ? `<div style="font-size: 8pt;">${language === 'en' ? 'Faction origins' : language === 'nl' ? 'Factie-oorsprongen' : 'Origines de faction'} : ${character.origines.map((o) => translateFactionText(o, language)).join(' · ')}</div>` : ''}
       ${character.marqueCollective ? `<div style="font-size: 8pt;">${language === 'en' ? 'Collective Mark' : language === 'nl' ? 'Collectief Merk' : 'Marque collective'} : ${translateFactionText(character.marqueCollective, language)}${character.marqueCollectiveDetail ? ` — <em>${character.marqueCollectiveDetail}</em>` : ''}</div>` : ''}
       ${character.marqueIndividuelle ? `<div style="font-size: 8pt; font-weight: bold;">${language === 'en' ? 'Individual Mark' : language === 'nl' ? 'Individueel Merk' : 'Marque individuelle'} : ${translateFactionText(character.marqueIndividuelle, language)}${character.marqueIndividuelleDetail ? ` — <em>${character.marqueIndividuelleDetail}</em>` : ''}</div>` : ''}
+    </div>
+    ` : ''}
+
+    ${special && (special.attaques || special.resistances || special.sensibilites) ? `
+    <div style="border: 1px solid #000; padding: 0.3cm; margin: 0.3cm 0; page-break-inside: avoid;">
+      ${special.attaques ? `<div style="font-size: 8pt;"><strong>${libelleSpecial.a}</strong> : ${echapper(special.attaques)}</div>` : ''}
+      ${special.resistances ? `<div style="font-size: 8pt;"><strong>${libelleSpecial.r}</strong> : ${echapper(special.resistances)}</div>` : ''}
+      ${special.sensibilites ? `<div style="font-size: 8pt;"><strong>${libelleSpecial.s}</strong> : ${echapper(special.sensibilites)}</div>` : ''}
     </div>
     ` : ''}
 
@@ -467,7 +495,7 @@ export function generateCharacterSheetHTML(
     <div class="long-box"></div>
 
     <h2>${t('sheet.remarks')}</h2>
-    <div class="long-box"></div>
+    <div class="long-box" style="font-size: 8pt; white-space: pre-wrap;">${special?.notes ? echapper(special.notes) : ''}</div>
 
     <div class="footer">
       <div><strong>${t('sheet.contact')}</strong> ${character.email} &nbsp;|&nbsp; <strong>${t('sheet.creationDate')}</strong> ${new Date().toLocaleDateString(language === 'en' ? 'en-US' : language === 'nl' ? 'nl-NL' : 'fr-FR')}</div>

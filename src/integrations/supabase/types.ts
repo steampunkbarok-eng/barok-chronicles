@@ -65,6 +65,73 @@ export type Database = {
           },
         ]
       }
+      especes_speciales: {
+        Row: {
+          attaques: NonNullable<Json>
+          competences_gratuites: string[]
+          competences_interdites: string[]
+          created_at: string
+          cree_par: string | null
+          cree_par_email: string | null
+          deleted_at: string | null
+          description: string | null
+          description_en: string | null
+          description_nl: string | null
+          id: string
+          nom: string
+          nom_en: string | null
+          nom_nl: string | null
+          pa_naturelle: number | null
+          pv_par_localisation: number | null
+          resistances: NonNullable<Json>
+          sensibilites: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attaques?: NonNullable<Json>
+          competences_gratuites?: string[]
+          competences_interdites?: string[]
+          created_at?: string
+          cree_par?: string | null
+          cree_par_email?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          description_en?: string | null
+          description_nl?: string | null
+          id?: string
+          nom: string
+          nom_en?: string | null
+          nom_nl?: string | null
+          pa_naturelle?: number | null
+          pv_par_localisation?: number | null
+          resistances?: NonNullable<Json>
+          sensibilites?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          attaques?: NonNullable<Json>
+          competences_gratuites?: string[]
+          competences_interdites?: string[]
+          created_at?: string
+          cree_par?: string | null
+          cree_par_email?: string | null
+          deleted_at?: string | null
+          description?: string | null
+          description_en?: string | null
+          description_nl?: string | null
+          id?: string
+          nom?: string
+          nom_en?: string | null
+          nom_nl?: string | null
+          pa_naturelle?: number | null
+          pv_par_localisation?: number | null
+          resistances?: NonNullable<Json>
+          sensibilites?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
       evenement_participations: {
         Row: {
           created_at: string
@@ -232,6 +299,63 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: []
+      }
+      fiches_speciales: {
+        Row: {
+          created_at: string
+          cree_par: string | null
+          cree_par_email: string | null
+          data: NonNullable<Json>
+          deleted_at: string | null
+          espece: string
+          espece_speciale_id: string | null
+          id: string
+          langue: string
+          nom: string
+          statut: string
+          type_fiche: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          cree_par?: string | null
+          cree_par_email?: string | null
+          data?: NonNullable<Json>
+          deleted_at?: string | null
+          espece?: string
+          espece_speciale_id?: string | null
+          id?: string
+          langue?: string
+          nom?: string
+          statut?: string
+          type_fiche?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          cree_par?: string | null
+          cree_par_email?: string | null
+          data?: NonNullable<Json>
+          deleted_at?: string | null
+          espece?: string
+          espece_speciale_id?: string | null
+          id?: string
+          langue?: string
+          nom?: string
+          statut?: string
+          type_fiche?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fiches_speciales_espece_speciale_id_fkey"
+            columns: ["espece_speciale_id"]
+            isOneToOne: false
+            referencedRelation: "especes_speciales"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       personnage_evolutions: {
         Row: {
