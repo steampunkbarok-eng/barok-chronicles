@@ -58,19 +58,33 @@ Choisir une espèce de la bibliothèque coche ses compétences gratuites, signal
 - Les compétences PNJ/Orga s'ajoutent dans les tableaux existants, sans page supplémentaire ; au-delà de la place disponible, le simulateur prévient avant l'impression.
 - Aperçu avant téléchargement, comme partout ailleurs ; annuler ne change rien.
 
+## Écoles oubliées, interdites et inconnues
+
+L'annexe reçue (10 pages, en français uniquement) recense 18 écoles, dont six avec sortilèges par niveau, rituels et enchantements spéciaux : Dragoniculaire, Pourriture, Spiritisme, Sang, Aquamancie et Ferromancie. Les douze autres n'ont pas de mécanique publiée.
+
+- Dans le simulateur, ces six écoles s'ajoutent à la sélection de magie des fiches spéciales, avec leurs sorts, rituels, oppositions et conditions de pratique. Elles restent absentes de la création des joueurs.
+- Les douze autres écoles apparaissent en simple mention (nom, statut, description), pour les noter sur une fiche de PNJ ou de monstre.
+- Traduction en deux temps, avant toute génération :
+  1. Je vous remets dans vos Fichiers un tableau de propositions FR / EN / NL : noms d'écoles et statuts, noms de sorts, de rituels et d'enchantements, termes de l'univers, avec les annonces de jeu laissées telles quelles et les choix repris des livrets déjà traduits.
+  2. Vous corrigez ou validez ; rien de cette annexe n'entre dans le simulateur avant votre accord.
+- Après validation, je vous remets un récapitulatif des choix linguistiques et des traductions retenues, et je l'enregistre dans la mémoire du projet pour les garder cohérents ensuite.
+- Le reste du simulateur (fiches, espèces, compétences PNJ/Orga, statut de suppléant) avance pendant votre relecture.
+
 ## Ordre de réalisation
 
+0. Tableau de propositions de traduction de l'annexe, remis pour validation.
 1. Vérifier que les trois livrets s'alignent compétence par compétence, puis générer le catalogue trilingue ; lister les écarts éventuels pour votre arbitrage.
 2. Créer le rangement des fiches spéciales et de la bibliothèque d'espèces, réservé à l'Organisation.
 3. Écran « Comptes Organisation » et attribution du statut.
 4. Bibliothèque d'espèces.
 5. Simulateur, puis espace de rangement.
 6. Fiche imprimée dans les trois langues.
-7. Vérifications : droits de chaque rôle, calculs, PDF FR/EN/NL.
+7. Intégration des six écoles de l'annexe une fois les traductions validées, puis récapitulatif linguistique.
+8. Vérifications : droits de chaque rôle, calculs, PDF FR/EN/NL.
 
 ## Points à connaître
 
-- Le livret renvoie les « écoles interdites et oubliées de la Magie » à un document annexe que je n'ai pas : elles ne seront pas dans le simulateur tant que vous ne l'aurez pas fourni.
+- Les trois livrets PNJ/Orga existent déjà dans les trois langues : leurs traductions sont reprises telles quelles, seuls les écarts d'alignement vous seront soumis.
 - Le site barok-steampunk.be n'affichera la nouveauté qu'après le déploiement Netlify.
 
 ## Détails techniques
@@ -82,6 +96,7 @@ Choisir une espèce de la bibliothèque coche ses compétences gratuites, signal
   - `fiches_speciales` : type_fiche, nom, langue, espece_speciale_id (nullable, FK indexée), data jsonb, statut (brouillon/prete/archivee), cree_par, cree_par_email, deleted_at. Mise à jour du statut : auteur ou `admin`.
 - Catalogue : `src/data/competencesOrga.ts`, généré depuis les trois PDF ; règles indicatives dans `src/lib/ficheSpeciale.ts` (coût total, avis non bloquants), avec tests Vitest.
 - Interface : `src/pages/FichesSpeciales.tsx` et `src/pages/FicheSpecialeEditeur.tsx` (routes `/orga/fiches-speciales` et `/orga/fiches-speciales/:id`), `src/components/orga/EspecesSpecialesManager.tsx`, `src/components/orga/OrgaSuppleantsManager.tsx`. Réutilisation de `SpeciesSelector`, `MagieSelector` (mode sans restriction), du dialogue d'aperçu partagé et du rendu PDF en iframe.
+- Annexe : `src/data/magieInterditeData.ts` au même format que `magieData.ts`, chargé par `MagieSelector` uniquement en mode Organisation ; tableau de propositions livré en .xlsx dans `/mnt/documents`.
 - PDF : `characterSheetHTML.ts` reçoit des options (type de fiche, bloc espèce, compétences supplémentaires) ; même générateur pour aperçu, impression et téléchargement.
 - `verifier-permissions` : nouveaux contrôles (joueur et gestionnaire refusés sur les deux tables et la fonction ; suppléant accepté sur les tables, refusé sur l'attribution des rôles).
 - `tests/pdf_regression.py` : une fiche spéciale par langue. Mémoire du projet et `AGENTS.md` mis à jour.
